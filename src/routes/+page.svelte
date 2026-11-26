@@ -17,7 +17,7 @@
 		<header class="page-header">
 			<div>
 				<p class="eyebrow">Thursday, November 26</p>
-				<h1>Good afternoon.</h1>
+				<h1 class="handwriting-accent">Good afternoon.</h1>
 				<p class="lede">A quiet place for the languages you are building.</p>
 			</div>
 			<a class="button" href="/settings">Set up your vault</a>

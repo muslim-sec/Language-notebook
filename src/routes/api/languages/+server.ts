@@ -1,15 +1,11 @@
 import { json } from '@sveltejs/kit';
 import { getContainer } from '$lib/server/config/container';
-import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
-import { LanguageAlreadyExistsError, LanguageService } from '$lib/server/services/LanguageService';
+import { LanguageAlreadyExistsError } from '$lib/server/services/LanguageService';
 import { languageInputSchema } from '$lib/shared/schemas';
 
-function service() {
-	return getContainer().then(({ database }) => new LanguageService(new LanguageRepository(database)));
-}
-
 export async function GET() {
-	return json({ languages: (await service()).list() });
+	const { languageService } = await getContainer();
+	return json({ languages: await languageService.list() });
 }
 
 export async function POST({ request }: { request: Request }) {
@@ -18,10 +14,14 @@ export async function POST({ request }: { request: Request }) {
 	}
 	const parsed = languageInputSchema.safeParse(await request.json());
 	if (!parsed.success) {
-		return json({ code: 'INVALID_LANGUAGE', message: 'Please correct the language fields.', issues: parsed.error.issues }, { status: 400 });
+		return json(
+			{ code: 'INVALID_LANGUAGE', message: 'Please correct the language fields.', issues: parsed.error.issues },
+			{ status: 400 }
+		);
 	}
 	try {
-		return json({ language: (await service()).create(parsed.data) }, { status: 201 });
+		const { languageService } = await getContainer();
+		return json({ language: await languageService.create(parsed.data) }, { status: 201 });
 	} catch (error) {
 		if (error instanceof LanguageAlreadyExistsError) {
 			return json({ code: 'LANGUAGE_EXISTS', message: error.message }, { status: 409 });

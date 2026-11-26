@@ -6,20 +6,36 @@ import { LanguageRepository } from '$lib/server/repositories/LanguageRepository'
 export class LanguageService {
 	constructor(private readonly languages: LanguageRepository) {}
 
-	list(): Language[] {
+	async list(): Promise<Language[]> {
 		return this.languages.list();
 	}
 
-	create(input: LanguageInput): Language {
-		if (this.languages.findBySlug(input.slug)) {
+	async findBySlug(slug: string): Promise<Language | undefined> {
+		return this.languages.findBySlug(slug);
+	}
+
+	async create(input: LanguageInput): Promise<Language> {
+		if (await this.languages.findBySlug(input.slug)) {
 			throw new LanguageAlreadyExistsError(input.slug);
 		}
-		return this.languages.insert({ id: randomUUID(), ...input, isArchived: false });
+		return this.languages.insert({
+			id: randomUUID(),
+			slug: input.slug,
+			name: input.name,
+			nativeName: input.nativeName,
+			flagCode: input.flagCode,
+			coverImageUrl: input.coverImageUrl ?? null,
+			cefrLevel: input.cefrLevel,
+			dictionaryUrl: input.dictionaryUrl ?? null,
+			speechLang: input.speechLang,
+			vocabSchemaJson: input.vocabSchemaJson,
+			isArchived: false
+		});
 	}
 }
 
 export class LanguageAlreadyExistsError extends Error {
 	constructor(slug: string) {
-		super(`A language with the slug “${slug}” already exists.`);
+		super(`A language with the slug "${slug}" already exists.`);
 	}
 }

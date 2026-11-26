@@ -1,8 +1,13 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import type { DemoLanguage, WorkspaceSection } from '$lib/client/demo-languages';
 	import { sections } from '$lib/client/demo-languages';
+	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
+	import { DEFAULT_GLOBAL_SETTINGS, resolveLanguageTypography } from '$lib/shared/typography';
 
 	let { language, section = 'overview' }: { language: DemoLanguage; section?: WorkspaceSection | 'overview' } = $props();
+	const settingsState = getContext<SettingsState | undefined>(SETTINGS_CONTEXT_KEY);
+	const typography = $derived(resolveLanguageTypography(settingsState?.current ?? DEFAULT_GLOBAL_SETTINGS, language.slug));
 	const statuses = ['Not started', 'In progress', 'Done', 'To revise', 'Revised'];
 	let activeGrammar = $state<DemoLanguage['grammar'][number] | undefined>();
 	$effect(() => {
@@ -14,7 +19,11 @@
 	}
 </script>
 
-<main class="language-workspace">
+<main
+	class="language-workspace lang-content"
+	data-script={typography.script}
+	style={`--lang-font-family: ${typography.fontStack}; --lang-line-height: ${typography.lineHeight};`}
+>
 	<a class="back-link" href="/">← All languages</a>
 	<header class="language-header" class:rose={language.accent === 'rose'} class:sage={language.accent === 'sage'} class:cobalt={language.accent === 'cobalt'}>
 		<div>

@@ -1,50 +1,63 @@
+import { asc, eq } from 'drizzle-orm';
 import type { DatabaseClient } from '$lib/server/db/client';
+import { languages, type LanguageTableRow } from '$lib/server/db/schema';
 import type { Language } from '$lib/shared/contracts';
 
-type LanguageRow = {
-	id: string;
-	slug: string;
-	name: string;
-	native_name: string;
-	cefr_level: string;
-	speech_lang: string;
-	is_archived: number;
-};
-
-function toLanguage(row: LanguageRow): Language {
+function toLanguage(row: LanguageTableRow): Language {
 	return {
 		id: row.id,
 		slug: row.slug,
 		name: row.name,
-		nativeName: row.native_name,
-		cefrLevel: row.cefr_level,
-		speechLang: row.speech_lang,
-		isArchived: Boolean(row.is_archived)
+		nativeName: row.nativeName,
+		flagCode: row.flagCode,
+		coverImageUrl: row.coverImageUrl,
+		cefrLevel: row.cefrLevel,
+		dictionaryUrl: row.dictionaryUrl,
+		speechLang: row.speechLang,
+		vocabSchemaJson: row.vocabSchemaJson,
+		isArchived: row.isArchived
 	};
 }
 
 export class LanguageRepository {
 	constructor(private readonly database: DatabaseClient) {}
 
-	list(): Language[] {
-		return (this.database.connection.prepare(
-			'SELECT id, slug, name, native_name, cefr_level, speech_lang, is_archived FROM languages WHERE is_archived = 0 ORDER BY name COLLATE NOCASE'
-		).all() as LanguageRow[]).map(toLanguage);
+	async list(): Promise<Language[]> {
+		const rows = await this.database.orm
+			.select()
+			.from(languages)
+			.where(eq(languages.isArchived, false))
+			.orderBy(asc(languages.name));
+		return rows.map(toLanguage);
 	}
 
-	findBySlug(slug: string): Language | undefined {
-		const row = this.database.connection.prepare(
-			'SELECT id, slug, name, native_name, cefr_level, speech_lang, is_archived FROM languages WHERE slug = ?'
-		).get(slug) as LanguageRow | undefined;
+	async findBySlug(slug: string): Promise<Language | undefined> {
+		const row = await this.database.orm.select().from(languages).where(eq(languages.slug, slug)).get();
 		return row ? toLanguage(row) : undefined;
 	}
 
-	insert(language: Language): Language {
+	async findById(id: string): Promise<Language | undefined> {
+		const row = await this.database.orm.select().from(languages).where(eq(languages.id, id)).get();
+		return row ? toLanguage(row) : undefined;
+	}
+
+	async insert(language: Language): Promise<Language> {
 		const now = Date.now();
-		this.database.connection.prepare(
-			`INSERT INTO languages (id, slug, name, native_name, cefr_level, speech_lang, is_archived, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-		).run(language.id, language.slug, language.name, language.nativeName, language.cefrLevel, language.speechLang, 0, now, now);
+		await this.database.orm.insert(languages).values({
+			id: language.id,
+			slug: language.slug,
+			name: language.name,
+			nativeName: language.nativeName,
+			flagCode: language.flagCode,
+			coverImageUrl: language.coverImageUrl,
+			cefrLevel: language.cefrLevel,
+			dictionaryUrl: language.dictionaryUrl,
+			speechLang: language.speechLang,
+			vocabSchemaJson: language.vocabSchemaJson,
+			isArchived: language.isArchived,
+			createdAt: now,
+			updatedAt: now
+		});
 		return language;
 	}
 }
