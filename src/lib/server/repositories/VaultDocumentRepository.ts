@@ -159,6 +159,38 @@ export class VaultDocumentRepository {
 		return this.findById(id);
 	}
 
+	async updateKanbanMetadata(
+		id: string,
+		patch: {
+			kanbanStatus?: KanbanStatus;
+			kanbanOrder?: number;
+			level?: string | null;
+			tags?: string[];
+			revisionDueAt?: number | null;
+			lastRevisedAt?: number | null;
+			contentSha256?: string;
+			fileMtimeMs?: number;
+		}
+	): Promise<VaultDocumentSummary | undefined> {
+		const existing = await this.findById(id);
+		if (!existing) return undefined;
+		await this.database.orm
+			.update(vaultDocuments)
+			.set({
+				...(patch.kanbanStatus !== undefined ? { kanbanStatus: patch.kanbanStatus } : {}),
+				...(patch.kanbanOrder !== undefined ? { kanbanOrder: patch.kanbanOrder } : {}),
+				...(patch.level !== undefined ? { level: patch.level } : {}),
+				...(patch.tags !== undefined ? { tagsJson: JSON.stringify(patch.tags) } : {}),
+				...(patch.revisionDueAt !== undefined ? { revisionDueAt: patch.revisionDueAt } : {}),
+				...(patch.lastRevisedAt !== undefined ? { lastRevisedAt: patch.lastRevisedAt } : {}),
+				...(patch.contentSha256 !== undefined ? { contentSha256: patch.contentSha256 } : {}),
+				...(patch.fileMtimeMs !== undefined ? { fileMtimeMs: patch.fileMtimeMs } : {}),
+				indexedAt: Date.now()
+			})
+			.where(eq(vaultDocuments.id, id));
+		return this.findById(id);
+	}
+
 	async deleteById(id: string): Promise<void> {
 		await this.database.orm.delete(vaultDocuments).where(eq(vaultDocuments.id, id));
 		this.database.connection.prepare('DELETE FROM vault_fts WHERE doc_id = ?').run(id);

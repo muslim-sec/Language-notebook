@@ -4,21 +4,29 @@
 	import { createVaultDoc, subscribeVaultEvents } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
 	import type {
-		KanbanStatus,
+		Classification,
+		GrammarKanbanBoardData,
 		LanguageTypographyOverride,
 		LanguageWithStats,
 		VaultDocType,
 		VaultDocumentSummary,
 		VaultStatus,
+		VocabularyItem,
 		WorkspaceSection
 	} from '$lib/shared/contracts';
 	import { DEFAULT_GLOBAL_SETTINGS, resolveLanguageTypography } from '$lib/shared/typography';
+	import GrammarKanbanBoard from './GrammarKanbanBoard.svelte';
 	import LanguageFormModal from './LanguageFormModal.svelte';
-	import MarkdownPreview from './MarkdownPreview.svelte';
+	import MarkdownPreview, { type QuickAddSelection } from './MarkdownPreview.svelte';
+	import QuickAddVocabModal from './QuickAddVocabModal.svelte';
+	import VocabularyManager from './VocabularyManager.svelte';
 
 	let {
 		language,
 		documents,
+		grammarBoard,
+		vocabularyItems,
+		classifications,
 		vaultStatus,
 		languageOverride,
 		isRemoteReadOnly = false,
@@ -26,6 +34,9 @@
 	}: {
 		language: LanguageWithStats;
 		documents: VaultDocumentSummary[];
+		grammarBoard: GrammarKanbanBoardData;
+		vocabularyItems: VocabularyItem[];
+		classifications: Classification[];
 		vaultStatus: VaultStatus;
 		languageOverride?: LanguageTypographyOverride | null;
 		isRemoteReadOnly?: boolean;
@@ -48,14 +59,6 @@
 		{ id: 'resources', label: 'Resources' }
 	];
 
-	const kanbanColumns: { id: KanbanStatus; label: string }[] = [
-		{ id: 'not_started', label: 'Not started' },
-		{ id: 'in_progress', label: 'In progress' },
-		{ id: 'done', label: 'Done' },
-		{ id: 'to_revise', label: 'To revise' },
-		{ id: 'revised', label: 'Revised' }
-	];
-
 	const noteFilters: { id: 'all' | 'note' | 'reading' | 'essay' | 'thought'; label: string }[] = [
 		{ id: 'all', label: 'All files' },
 		{ id: 'note', label: 'Notes' },
@@ -73,6 +76,7 @@
 	);
 
 	let selectedDocId = $state<string | null>(null);
+	let quickAddSelection = $state<QuickAddSelection | null>(null);
 	let showEditLanguage = $state(false);
 	let showCreateDoc = $state(false);
 	let newDocTitle = $state('');
@@ -261,29 +265,14 @@
 					<a class="button" href="/settings">Connect vault</a>
 				</div>
 			{:else}
-				<div class="kanban">
-					{#each kanbanColumns as col}
-						<section class="kanban-column">
-							<h3>{col.label}</h3>
-							<div class="column-stack">
-								{#each grammarDocs.filter((doc) => doc.kanbanStatus === col.id) as lesson}
-									<button
-										type="button"
-										class="lesson-card"
-										class:chosen={selectedDocId === lesson.id}
-										onclick={() => (selectedDocId = lesson.id)}
-									>
-										<span>{lesson.level ?? language.cefrLevel}{lesson.isLocked ? ' · Locked' : ''}</span>
-										<strong dir="auto">{lesson.title}</strong>
-										<small>{lesson.relativePath}</small>
-									</button>
-								{:else}
-									<p class="empty-column">No lessons here</p>
-								{/each}
-							</div>
-						</section>
-					{/each}
-				</div>
+				<GrammarKanbanBoard
+					board={grammarBoard}
+					languageSlug={language.slug}
+					{selectedDocId}
+					{isRemoteReadOnly}
+					onSelect={(docId) => (selectedDocId = docId)}
+					onBoardChanged={() => void invalidateAll()}
+				/>
 
 				{#if selectedDocId}
 					<div style="margin-top: 20px;">
@@ -295,6 +284,7 @@
 								selectedDocId = copy.id;
 								void invalidateAll();
 							}}
+							onQuickAdd={(selection) => (quickAddSelection = selection)}
 						/>
 					</div>
 				{/if}
@@ -367,12 +357,32 @@
 										selectedDocId = copy.id;
 										void invalidateAll();
 									}}
+									onQuickAdd={(selection) => (quickAddSelection = selection)}
 								/>
 							{/if}
 						</div>
 					</div>
 				{/if}
 			{/if}
+
+		{:else if section === 'vocabulary' || section === 'idioms'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">
+						SQLite single source of truth · Portable CSV & Markdown
+					</p>
+					<h2>{section === 'idioms' ? 'Idioms & Expressions' : 'Vocabulary Database'}</h2>
+				</div>
+			</div>
+
+			<VocabularyManager
+				{language}
+				itemType={section === 'idioms' ? 'idiom' : 'word'}
+				items={vocabularyItems}
+				{classifications}
+				{isRemoteReadOnly}
+				onChanged={() => void invalidateAll()}
+			/>
 
 		{:else}
 			<div class="content-title">
@@ -383,14 +393,29 @@
 			</div>
 			<div class="empty-panel">
 				<p>
-					The SQLite tables for this section are already migrated and ready. Interactive UI flows for Grammar Kanban drag/patch
-					(M2), Vocabulary/Idioms/Quick-Add (M3), FSRS Flashcards (M4), and Calendar/Tasks/Resources (M5) land in the next milestones.
+					The SQLite tables for this section are migrated and ready. FSRS Flashcards & Global Search (M4) and
+					Calendar, Tasks, Resources & Backups (M5) land in the next milestones.
 				</p>
-				<a class="secondary-button" href={`/languages/${language.slug}/notes`}>Browse Markdown Vault →</a>
+				<a class="secondary-button" href={`/languages/${language.slug}/vocabulary`}>Open Vocabulary →</a>
 			</div>
 		{/if}
 	</section>
 </main>
+
+{#if quickAddSelection}
+	<QuickAddVocabModal
+		{language}
+		{classifications}
+		initialTerm={quickAddSelection.term}
+		sourceDocumentId={quickAddSelection.documentId}
+		sourceExcerpt={quickAddSelection.excerpt}
+		onSaved={() => {
+			quickAddSelection = null;
+			void invalidateAll();
+		}}
+		onClose={() => (quickAddSelection = null)}
+	/>
+{/if}
 
 {#if showEditLanguage}
 	<LanguageFormModal

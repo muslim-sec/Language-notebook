@@ -1,3 +1,11 @@
+<script module lang="ts">
+	export type QuickAddSelection = {
+		term: string;
+		excerpt: string;
+		documentId: string;
+	};
+</script>
+
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
 	import {
@@ -9,18 +17,21 @@
 		VaultConflictApiError
 	} from '$lib/client/api/vault';
 	import type { VaultConflictPayload, VaultDocumentDetail } from '$lib/shared/contracts';
+	import { extractSentenceContext } from '$lib/shared/textContext';
 	import ConflictDialog from './ConflictDialog.svelte';
 
 	let {
 		documentId,
 		isRemoteReadOnly = false,
 		onDocumentUpdated,
-		onCopyCreated
+		onCopyCreated,
+		onQuickAdd
 	}: {
 		documentId: string;
 		isRemoteReadOnly?: boolean;
 		onDocumentUpdated?: (doc: VaultDocumentDetail) => void;
 		onCopyCreated?: (doc: VaultDocumentDetail) => void;
+		onQuickAdd?: (selection: QuickAddSelection) => void;
 	} = $props();
 
 	let doc = $state<VaultDocumentDetail | null>(null);
@@ -32,6 +43,8 @@
 	let notice = $state<string | null>(null);
 	let externalChangeWhileEditing = $state(false);
 	let conflict = $state<VaultConflictPayload | null>(null);
+	let pendingSelection = $state<QuickAddSelection | null>(null);
+	let proseContainer = $state<HTMLDivElement | null>(null);
 
 	const isDirty = $derived(isEditing && doc !== null && draft !== doc.rawContent);
 
@@ -41,6 +54,7 @@
 		notice = null;
 		externalChangeWhileEditing = false;
 		conflict = null;
+		pendingSelection = null;
 		try {
 			const loaded = await getVaultDoc(id);
 			doc = loaded;
@@ -84,10 +98,57 @@
 		}
 	});
 
+	function readActiveSelection(): QuickAddSelection | null {
+		if (!doc || isEditing || isRemoteReadOnly || !proseContainer || typeof window === 'undefined') return null;
+		const sel = window.getSelection();
+		if (!sel || sel.isCollapsed) return null;
+		const term = sel.toString().trim();
+		if (!term || term.length > 160) return null;
+
+		const anchorNode = sel.anchorNode;
+		if (!anchorNode || !proseContainer.contains(anchorNode)) return null;
+
+		const anchorEl = anchorNode.nodeType === Node.ELEMENT_NODE ? (anchorNode as Element) : anchorNode.parentElement;
+		const blockEl = anchorEl?.closest('p, li, td, th, blockquote, h1, h2, h3, h4, h5, h6') ?? proseContainer;
+		const blockText = blockEl.textContent ?? term;
+		const excerpt = extractSentenceContext(blockText, term);
+		return { term, excerpt, documentId: doc.id };
+	}
+
+	function handleProseSelection(): void {
+		pendingSelection = readActiveSelection();
+	}
+
+	function handleProseContextMenu(event: MouseEvent): void {
+		if (isRemoteReadOnly || isEditing || !onQuickAdd) return;
+		const active = readActiveSelection();
+		if (active) {
+			event.preventDefault();
+			pendingSelection = active;
+			onQuickAdd(active);
+		}
+	}
+
+	function handleProseKeydown(event: KeyboardEvent): void {
+		if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'v') {
+			const active = readActiveSelection() ?? pendingSelection;
+			if (active && onQuickAdd && !isRemoteReadOnly) {
+				event.preventDefault();
+				onQuickAdd(active);
+			}
+		}
+	}
+
+	function triggerQuickAdd(): void {
+		if (!pendingSelection || !onQuickAdd) return;
+		onQuickAdd(pendingSelection);
+	}
+
 	function startEdit(): void {
 		if (!doc || doc.isLocked || isRemoteReadOnly) return;
 		draft = doc.rawContent;
 		isEditing = true;
+		pendingSelection = null;
 		error = null;
 		notice = null;
 		externalChangeWhileEditing = false;
@@ -173,6 +234,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleProseKeydown} />
+
 <article class="doc-sheet ruled-surface">
 	{#if loading && !doc}
 		<p class="quiet-label">Loading Markdown file...</p>
@@ -208,6 +271,17 @@
 			</div>
 		</header>
 
+		{#if pendingSelection && onQuickAdd && !isEditing && !isRemoteReadOnly}
+			<div class="quick-add-bar" role="region" aria-label="Quick add vocabulary">
+				<span>
+					Selected: <strong dir="auto">"{pendingSelection.term}"</strong>
+				</span>
+				<button type="button" class="button" onclick={triggerQuickAdd}>
+					Add to Vocabulary (Cmd/Ctrl+Shift+V)
+				</button>
+			</div>
+		{/if}
+
 		{#if doc.isLocked}
 			<div class="status-banner">This file is locked against accidental edits. Click Unlock to make changes.</div>
 		{/if}
@@ -234,7 +308,19 @@
 				<p class="editor-hint">Cmd/Ctrl+S to save directly to Obsidian · Esc to cancel</p>
 			</div>
 		{:else}
-			<div class="markdown-prose">{@html doc.renderedHtml}</div>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="markdown-prose"
+				bind:this={proseContainer}
+				onmouseup={handleProseSelection}
+				onkeyup={handleProseSelection}
+				oncontextmenu={handleProseContextMenu}
+			>
+				{@html doc.renderedHtml}
+			</div>
+			{#if onQuickAdd && !isRemoteReadOnly}
+				<p class="editor-hint">Tip: Highlight or right-click any word (or press Cmd/Ctrl+Shift+V) to Quick-Add to Vocabulary.</p>
+			{/if}
 		{/if}
 	{:else if error}
 		<div class="status-banner error" role="alert">{error}</div>

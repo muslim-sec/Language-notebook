@@ -102,6 +102,75 @@ export type VaultDocumentDetail = VaultDocumentSummary & {
 	renderedHtml: string;
 };
 
+export type GrammarKanbanCard = VaultDocumentSummary & {
+	isOverdue: boolean;
+	daysOverdue: number;
+};
+
+export type GrammarKanbanBoardData = {
+	cards: GrammarKanbanCard[];
+	availableLevels: string[];
+	availableTags: string[];
+	overdueCount: number;
+};
+
+export type Classification = {
+	id: string;
+	languageId: string;
+	name: string;
+	colorToken: AccentColor;
+};
+
+export type VocabularyItemType = 'word' | 'idiom';
+
+export type VocabularyItem = {
+	id: string;
+	languageId: string;
+	classificationId: string | null;
+	itemType: VocabularyItemType;
+	term: string;
+	meaning: string;
+	phonetic: string | null;
+	exampleSentence: string | null;
+	exampleTranslation: string | null;
+	cefrLevel: string | null;
+	partOfSpeech: string | null;
+	audioPath: string | null;
+	sourceDocumentId: string | null;
+	sourceExcerpt: string | null;
+	metadata: Record<string, string>;
+	tags: string[];
+	notes: string | null;
+	isFavorite: boolean;
+	createdAt: number;
+	updatedAt: number;
+};
+
+export type VocabImportCandidate = {
+	id?: string;
+	itemType: VocabularyItemType;
+	term: string;
+	meaning: string;
+	phonetic?: string | null;
+	exampleSentence?: string | null;
+	exampleTranslation?: string | null;
+	cefrLevel?: string | null;
+	partOfSpeech?: string | null;
+	classificationName?: string | null;
+	metadata: Record<string, string>;
+	tags: string[];
+	notes?: string | null;
+};
+
+export type VocabImportPreviewItem = {
+	index: number;
+	candidate: VocabImportCandidate;
+	status: 'new' | 'unchanged' | 'conflict_id' | 'duplicate_term';
+	existingItem?: VocabularyItem;
+};
+
+export type VocabImportResolutionAction = 'create' | 'keep_local' | 'use_imported' | 'import_as_copy' | 'skip';
+
 export type VaultStatus = {
 	vaultRootPath: string | null;
 	isConfigured: boolean;

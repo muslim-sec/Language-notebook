@@ -124,6 +124,92 @@ export const vaultDocCopySchema = z
 	})
 	.strict();
 
+export const grammarKanbanMoveSchema = z
+	.object({
+		status: kanbanStatusSchema,
+		kanbanOrder: z.number().int().min(0).max(10_000).optional(),
+		level: cefrLevelSchema.nullable().optional(),
+		tags: z.array(z.string().trim().min(1).max(40)).max(25).optional(),
+		revisionDueAt: z.number().int().positive().nullable().optional()
+	})
+	.strict();
+
+export const classificationCreateSchema = z
+	.object({
+		languageSlug: z
+			.string()
+			.trim()
+			.toLowerCase()
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+		name: z.string().trim().min(1).max(60),
+		colorToken: accentColorSchema.default('sage')
+	})
+	.strict();
+
+const vocabMetadataRecordSchema = z.record(z.string().trim().min(1).max(40), z.string().trim().max(300));
+
+export const vocabularyCreateSchema = z
+	.object({
+		languageSlug: z
+			.string()
+			.trim()
+			.toLowerCase()
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+		itemType: z.enum(['word', 'idiom']).default('word'),
+		term: z.string().trim().min(1).max(200),
+		meaning: z.string().trim().min(1).max(400),
+		phonetic: z.string().trim().max(200).nullable().optional(),
+		exampleSentence: z.string().trim().max(600).nullable().optional(),
+		exampleTranslation: z.string().trim().max(600).nullable().optional(),
+		cefrLevel: cefrLevelSchema.nullable().optional(),
+		partOfSpeech: z.string().trim().max(60).nullable().optional(),
+		classificationId: z.string().trim().max(80).nullable().optional(),
+		audioPath: z.string().trim().max(400).nullable().optional(),
+		sourceDocumentId: z.string().trim().max(120).nullable().optional(),
+		sourceExcerpt: z.string().trim().max(600).nullable().optional(),
+		metadata: vocabMetadataRecordSchema.default({}),
+		tags: z.array(z.string().trim().min(1).max(40)).max(25).default([]),
+		notes: z.string().trim().max(2000).nullable().optional(),
+		isFavorite: z.boolean().default(false),
+		createFlashcard: z.boolean().default(true)
+	})
+	.strict();
+
+export const vocabularyUpdateSchema = z
+	.object({
+		itemType: z.enum(['word', 'idiom']).optional(),
+		term: z.string().trim().min(1).max(200).optional(),
+		meaning: z.string().trim().min(1).max(400).optional(),
+		phonetic: z.string().trim().max(200).nullable().optional(),
+		exampleSentence: z.string().trim().max(600).nullable().optional(),
+		exampleTranslation: z.string().trim().max(600).nullable().optional(),
+		cefrLevel: cefrLevelSchema.nullable().optional(),
+		partOfSpeech: z.string().trim().max(60).nullable().optional(),
+		classificationId: z.string().trim().max(80).nullable().optional(),
+		audioPath: z.string().trim().max(400).nullable().optional(),
+		metadata: vocabMetadataRecordSchema.optional(),
+		tags: z.array(z.string().trim().min(1).max(40)).max(25).optional(),
+		notes: z.string().trim().max(2000).nullable().optional(),
+		isFavorite: z.boolean().optional()
+	})
+	.strict();
+
+export const vocabImportRequestSchema = z
+	.object({
+		languageSlug: z
+			.string()
+			.trim()
+			.toLowerCase()
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+		format: z.enum(['csv', 'md']),
+		content: z.string().min(1).max(2_000_000),
+		mode: z.enum(['preview', 'commit']),
+		resolutions: z
+			.record(z.string(), z.enum(['create', 'keep_local', 'use_imported', 'import_as_copy', 'skip']))
+			.optional()
+	})
+	.strict();
+
 export type LanguageInput = z.infer<typeof languageInputSchema>;
 export type LanguageUpdateInput = z.infer<typeof languageUpdateSchema>;
 export type GlobalAppearancePatch = z.infer<typeof globalAppearancePatchSchema>;
@@ -131,3 +217,8 @@ export type LanguageTypographyOverridePatch = z.infer<typeof languageTypographyO
 export type VaultConfigInput = z.infer<typeof vaultConfigSchema>;
 export type VaultDocCreateInput = z.infer<typeof vaultDocCreateSchema>;
 export type VaultDocSaveInput = z.infer<typeof vaultDocSaveSchema>;
+export type GrammarKanbanMoveInput = z.infer<typeof grammarKanbanMoveSchema>;
+export type ClassificationCreateInput = z.infer<typeof classificationCreateSchema>;
+export type VocabularyCreateInput = z.infer<typeof vocabularyCreateSchema>;
+export type VocabularyUpdateInput = z.infer<typeof vocabularyUpdateSchema>;
+export type VocabImportRequestInput = z.infer<typeof vocabImportRequestSchema>;

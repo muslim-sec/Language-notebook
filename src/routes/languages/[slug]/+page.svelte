@@ -8,6 +8,9 @@
 <LanguageWorkspace
 	language={data.language}
 	documents={data.documents}
+	grammarBoard={data.grammarBoard}
+	vocabularyItems={data.vocabularyItems}
+	classifications={data.classifications}
 	vaultStatus={data.vaultStatus}
 	languageOverride={data.languageOverride}
 	isRemoteReadOnly={data.isRemoteReadOnly}

@@ -2,10 +2,13 @@ import { DatabaseClient } from '$lib/server/db/client';
 import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
 import { SettingsRepository } from '$lib/server/repositories/SettingsRepository';
 import { VaultDocumentRepository } from '$lib/server/repositories/VaultDocumentRepository';
+import { VocabularyRepository } from '$lib/server/repositories/VocabularyRepository';
+import { GrammarKanbanService } from '$lib/server/services/GrammarKanbanService';
 import { LanguageService } from '$lib/server/services/LanguageService';
 import { SettingsService } from '$lib/server/services/SettingsService';
 import { VaultEventBus } from '$lib/server/services/VaultEventBus';
 import { VaultService } from '$lib/server/services/VaultService';
+import { VocabularyService } from '$lib/server/services/VocabularyService';
 import { ObsidianVaultAdapter } from '$lib/server/storage/ObsidianVaultAdapter';
 
 /** Single composition root binding repositories, vault adapters, and services to one database instance. */
@@ -14,9 +17,12 @@ export class ApplicationContainer {
 	readonly languageRepository: LanguageRepository;
 	readonly settingsRepository: SettingsRepository;
 	readonly vaultDocumentRepository: VaultDocumentRepository;
+	readonly vocabularyRepository: VocabularyRepository;
 	readonly obsidianVaultAdapter: ObsidianVaultAdapter;
 	readonly vaultEventBus: VaultEventBus;
 	readonly vaultService: VaultService;
+	readonly grammarKanbanService: GrammarKanbanService;
+	readonly vocabularyService: VocabularyService;
 	readonly languageService: LanguageService;
 	readonly settingsService: SettingsService;
 
@@ -29,12 +35,24 @@ export class ApplicationContainer {
 		this.languageRepository = new LanguageRepository(database);
 		this.settingsRepository = new SettingsRepository(database);
 		this.vaultDocumentRepository = new VaultDocumentRepository(database);
+		this.vocabularyRepository = new VocabularyRepository(database);
 		this.vaultService = new VaultService(
 			this.obsidianVaultAdapter,
 			this.vaultDocumentRepository,
 			this.languageRepository,
 			this.settingsRepository,
 			this.vaultEventBus
+		);
+		this.grammarKanbanService = new GrammarKanbanService(
+			this.vaultDocumentRepository,
+			this.languageRepository,
+			this.obsidianVaultAdapter,
+			this.vaultEventBus
+		);
+		this.vocabularyService = new VocabularyService(
+			this.vocabularyRepository,
+			this.languageRepository,
+			this.obsidianVaultAdapter
 		);
 		this.languageService = new LanguageService(this.languageRepository, this.vaultService);
 		this.settingsService = new SettingsService(this.settingsRepository, this.languageRepository);
