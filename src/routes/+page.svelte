@@ -1,9 +1,5 @@
 <script lang="ts">
-	const samples = [
-		{ name: 'Russian', native: 'Русский', level: 'A1', accent: 'rose' },
-		{ name: 'Arabic', native: 'العربية', level: 'A1', accent: 'sage' },
-		{ name: 'Japanese', native: '日本語', level: 'A1', accent: 'cobalt' }
-	];
+	import { languages } from '$lib/client/demo-languages';
 </script>
 
 <main class="shell">
@@ -45,13 +41,13 @@
 				<span class="quiet-label">Ready for your vault</span>
 			</div>
 			<div class="language-grid">
-				{#each samples as language}
-					<article class:rose={language.accent === 'rose'} class:sage={language.accent === 'sage'} class:cobalt={language.accent === 'cobalt'} class="language-card">
+				{#each languages as language}
+					<a href={`/languages/${language.slug}`} class:rose={language.accent === 'rose'} class:sage={language.accent === 'sage'} class:cobalt={language.accent === 'cobalt'} class="language-card">
 						<p class="card-level">{language.level}</p>
 						<h3>{language.name}</h3>
-						<p class="native" dir="auto">{language.native}</p>
-						<span>Workspace coming next</span>
-					</article>
+						<p class="native" dir="auto">{language.nativeName}</p>
+						<span>Open workspace →</span>
+					</a>
 				{/each}
 			</div>
 		</section>
