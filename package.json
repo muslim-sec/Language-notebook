@@ -1,0 +1,35 @@
+{
+  "name": "language-notebook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.23.0" },
+  "scripts": {
+    "dev": "vite dev --host 127.0.0.1",
+		"build": "svelte-kit sync && vite build",
+    "preview": "node build",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"typecheck": "svelte-kit sync && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@sveltejs/adapter-node": "^5.3.1",
+    "@sveltejs/kit": "^2.48.4",
+    "drizzle-orm": "^0.45.1",
+    "svelte": "^5.48.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@tailwindcss/vite": "^4.1.17",
+    "@types/node": "^24.10.1",
+    "drizzle-kit": "^0.31.4",
+    "tailwindcss": "^4.1.17",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2",
+    "vitest": "^4.0.8",
+    "svelte-check": "^4.3.4"
+  }
+}
