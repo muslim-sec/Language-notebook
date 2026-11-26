@@ -1,13 +1,26 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { getContext, untrack } from 'svelte';
+	import { triggerVaultReindex, updateVaultRootPath } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
-	import type { AccentColor, GlobalFont, Theme } from '$lib/shared/contracts';
+	import type { AccentColor, GlobalFont, Theme, VaultStatus } from '$lib/shared/contracts';
 	import { renderMarkdownPreview } from '$lib/shared/markdown';
 	import { resolveLanguageTypography } from '$lib/shared/typography';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const settingsState = getContext<SettingsState>(SETTINGS_CONTEXT_KEY);
+
+	const initialVault = untrack(() => data.vaultStatus);
+	let vaultStatus = $state<VaultStatus>(initialVault);
+	let vaultPathInput = $state(initialVault.vaultRootPath ?? '');
+	let vaultBusy = $state(false);
+	let vaultNotice = $state<string | null>(null);
+	let vaultError = $state<string | null>(null);
+
+	$effect(() => {
+		vaultStatus = data.vaultStatus;
+	});
 
 	const themes: { id: Theme; label: string; description: string }[] = [
 		{ id: 'parchment', label: 'Warm Parchment', description: 'Cream paper canvas with charcoal ink.' },
@@ -48,15 +61,53 @@
 const word = "молоко";
 \`\`\`
 `);
+
+	async function handleSaveVaultPath(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (vaultBusy || data.isRemoteReadOnly) return;
+		vaultBusy = true;
+		vaultError = null;
+		vaultNotice = null;
+		try {
+			vaultStatus = await updateVaultRootPath(vaultPathInput.trim() || null);
+			vaultNotice = vaultStatus.isAccessible
+				? `Connected Obsidian vault (${vaultStatus.documentCount} Markdown files indexed).`
+				: vaultStatus.isConfigured
+					? null
+					: 'Obsidian vault disconnected.';
+			if (vaultStatus.error) vaultError = vaultStatus.error;
+			await invalidateAll();
+		} catch (err) {
+			vaultError = err instanceof Error ? err.message : 'Unable to save vault folder.';
+		} finally {
+			vaultBusy = false;
+		}
+	}
+
+	async function handleReindex(): Promise<void> {
+		if (vaultBusy || data.isRemoteReadOnly) return;
+		vaultBusy = true;
+		vaultError = null;
+		vaultNotice = null;
+		try {
+			vaultStatus = await triggerVaultReindex();
+			vaultNotice = `Re-indexed vault (${vaultStatus.documentCount} Markdown files).`;
+			await invalidateAll();
+		} catch (err) {
+			vaultError = err instanceof Error ? err.message : 'Unable to re-index vault.';
+		} finally {
+			vaultBusy = false;
+		}
+	}
 </script>
 
 <main class="simple-page">
 	<a href="/">← Dashboard</a>
-	<p class="eyebrow">Global Appearance</p>
+	<p class="eyebrow">Workspace & Appearance</p>
 	<h1 class="handwriting-accent">Settings</h1>
 	<p>
-		Configure global themes, accents, and interface typography. Changes persist immediately in local SQLite and
-		stay strictly separate from per-language typography overrides.
+		Connect your local Obsidian vault folder and customize global themes, accents, and typography. Global settings stay
+		strictly separate from per-language typography overrides.
 	</p>
 
 	{#if data.isRemoteReadOnly}
@@ -70,6 +121,46 @@ const word = "молоко";
 	{/if}
 
 	<div class="settings-grid">
+		<section class="settings-card" aria-labelledby="vault-heading">
+			<h2 id="vault-heading">Obsidian Vault Folder</h2>
+			<p>
+				Point to your local Obsidian folder (for example <code>/Users/mac/Obsidian/Languages</code>). Markdown files stay
+				on disk as your master source of truth and update live via filesystem watching.
+			</p>
+
+			<form class="form-stack" onsubmit={handleSaveVaultPath}>
+				<label class="field">
+					<span>Absolute macOS / PC Vault Path</span>
+					<input
+						type="text"
+						placeholder="/Users/mac/Obsidian/Languages"
+						disabled={data.isRemoteReadOnly || vaultBusy}
+						bind:value={vaultPathInput}
+					/>
+				</label>
+				<div class="modal-actions" style="justify-content: flex-start;">
+					<button type="submit" class="button" disabled={data.isRemoteReadOnly || vaultBusy}>
+						{vaultBusy ? 'Connecting...' : 'Save & Index Vault'}
+					</button>
+					{#if vaultStatus.isAccessible}
+						<button type="button" class="secondary-button" disabled={data.isRemoteReadOnly || vaultBusy} onclick={handleReindex}>
+							Re-index Now
+						</button>
+					{/if}
+				</div>
+			</form>
+
+			{#if vaultError}
+				<div class="status-banner error" role="alert">{vaultError}</div>
+			{:else if vaultNotice}
+				<div class="status-banner" role="status">{vaultNotice}</div>
+			{:else if vaultStatus.isAccessible}
+				<div class="status-banner">
+					Connected: <code>{vaultStatus.vaultRootPath}</code> · {vaultStatus.documentCount} Markdown files indexed.
+				</div>
+			{/if}
+		</section>
+
 		<section class="settings-card" aria-labelledby="theme-heading">
 			<h2 id="theme-heading">Notebook Theme</h2>
 			<p>Warm paper and deep cocoa palettes tuned for long reading sessions.</p>

@@ -3,9 +3,10 @@ import { getContainer } from '$lib/server/config/container';
 import { LanguageAlreadyExistsError } from '$lib/server/services/LanguageService';
 import { languageInputSchema } from '$lib/shared/schemas';
 
-export async function GET() {
+export async function GET({ url }: { url: URL }) {
+	const includeArchived = url.searchParams.get('includeArchived') === 'true';
 	const { languageService } = await getContainer();
-	return json({ languages: await languageService.list() });
+	return json({ languages: await languageService.listWithStats({ includeArchived }) });
 }
 
 export async function POST({ request }: { request: Request }) {

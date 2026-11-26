@@ -1,27 +1,56 @@
 import { DatabaseClient } from '$lib/server/db/client';
 import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
 import { SettingsRepository } from '$lib/server/repositories/SettingsRepository';
+import { VaultDocumentRepository } from '$lib/server/repositories/VaultDocumentRepository';
 import { LanguageService } from '$lib/server/services/LanguageService';
 import { SettingsService } from '$lib/server/services/SettingsService';
+import { VaultEventBus } from '$lib/server/services/VaultEventBus';
+import { VaultService } from '$lib/server/services/VaultService';
+import { ObsidianVaultAdapter } from '$lib/server/storage/ObsidianVaultAdapter';
 
-/** Single composition root binding repositories and services to one database instance. */
+/** Single composition root binding repositories, vault adapters, and services to one database instance. */
 export class ApplicationContainer {
 	readonly database: DatabaseClient;
 	readonly languageRepository: LanguageRepository;
 	readonly settingsRepository: SettingsRepository;
+	readonly vaultDocumentRepository: VaultDocumentRepository;
+	readonly obsidianVaultAdapter: ObsidianVaultAdapter;
+	readonly vaultEventBus: VaultEventBus;
+	readonly vaultService: VaultService;
 	readonly languageService: LanguageService;
 	readonly settingsService: SettingsService;
 
-	constructor(database = new DatabaseClient()) {
+	#initialized = false;
+
+	constructor(database = new DatabaseClient(), adapter = new ObsidianVaultAdapter()) {
 		this.database = database;
+		this.obsidianVaultAdapter = adapter;
+		this.vaultEventBus = new VaultEventBus();
 		this.languageRepository = new LanguageRepository(database);
 		this.settingsRepository = new SettingsRepository(database);
-		this.languageService = new LanguageService(this.languageRepository);
+		this.vaultDocumentRepository = new VaultDocumentRepository(database);
+		this.vaultService = new VaultService(
+			this.obsidianVaultAdapter,
+			this.vaultDocumentRepository,
+			this.languageRepository,
+			this.settingsRepository,
+			this.vaultEventBus
+		);
+		this.languageService = new LanguageService(this.languageRepository, this.vaultService);
 		this.settingsService = new SettingsService(this.settingsRepository, this.languageRepository);
 	}
 
-	async initialize(): Promise<void> {
+	async initialize(options: { watchVault?: boolean } = { watchVault: true }): Promise<void> {
+		if (this.#initialized) return;
 		await this.database.initialize();
+		await this.vaultService.initializeFromSettings({ watch: options.watchVault ?? true });
+		this.#initialized = true;
+	}
+
+	async dispose(): Promise<void> {
+		await this.vaultService.dispose();
+		this.database.close();
+		this.#initialized = false;
 	}
 }
 

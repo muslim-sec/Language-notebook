@@ -5,8 +5,22 @@ export const accentColorSchema = z.enum(['rose', 'sage', 'peach', 'lavender', 'c
 export const globalFontSchema = z.enum(['monospace', 'sans']);
 export const languageFontFamilySchema = z.enum(['printed-sans', 'monospace', 'arabic-sans', 'virgil']);
 export const textDirectionSchema = z.enum(['auto', 'ltr', 'rtl']);
+export const vaultDocTypeSchema = z.enum(['grammar', 'note', 'reading', 'essay', 'thought']);
+export const kanbanStatusSchema = z.enum(['not_started', 'in_progress', 'done', 'to_revise', 'revised']);
 
 export const cefrLevelSchema = z.string().trim().min(1).max(24);
+
+const optionalUrlSchema = z
+	.union([z.string().trim().url().max(500), z.literal('')])
+	.nullable()
+	.transform((value) => (!value ? null : value))
+	.optional();
+
+const optionalCoverSchema = z
+	.union([z.string().trim().max(500), z.literal('')])
+	.nullable()
+	.transform((value) => (!value ? null : value))
+	.optional();
 
 export const languageInputSchema = z.object({
 	slug: z
@@ -17,12 +31,26 @@ export const languageInputSchema = z.object({
 	name: z.string().trim().min(1).max(80),
 	nativeName: z.string().trim().max(80).default(''),
 	flagCode: z.string().trim().max(12).default(''),
-	coverImageUrl: z.string().trim().max(500).nullable().optional(),
+	coverImageUrl: optionalCoverSchema,
 	cefrLevel: cefrLevelSchema.default('A1'),
-	dictionaryUrl: z.string().trim().url().max(500).nullable().optional(),
+	dictionaryUrl: optionalUrlSchema,
 	speechLang: z.string().trim().min(2).max(35).default('en-US'),
 	vocabSchemaJson: z.string().default('[]')
 });
+
+export const languageUpdateSchema = z
+	.object({
+		name: z.string().trim().min(1).max(80).optional(),
+		nativeName: z.string().trim().max(80).optional(),
+		flagCode: z.string().trim().max(12).optional(),
+		coverImageUrl: optionalCoverSchema,
+		cefrLevel: cefrLevelSchema.optional(),
+		dictionaryUrl: optionalUrlSchema,
+		speechLang: z.string().trim().min(2).max(35).optional(),
+		vocabSchemaJson: z.string().optional(),
+		isArchived: z.boolean().optional()
+	})
+	.strict();
 
 export const globalAppearancePatchSchema = z
 	.object({
@@ -50,6 +78,56 @@ export const languageTypographyOverridePatchSchema = z
 	})
 	.strict();
 
+export const vaultConfigSchema = z
+	.object({
+		vaultRootPath: z
+			.string()
+			.trim()
+			.max(1000)
+			.nullable()
+			.transform((value) => (value === '' ? null : value))
+	})
+	.strict();
+
+export const vaultDocCreateSchema = z
+	.object({
+		languageSlug: z
+			.string()
+			.trim()
+			.toLowerCase()
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+		docType: vaultDocTypeSchema,
+		title: z.string().trim().min(1).max(160),
+		level: cefrLevelSchema.nullable().optional(),
+		body: z.string().max(500_000).optional()
+	})
+	.strict();
+
+export const vaultDocSaveSchema = z
+	.object({
+		content: z.string().max(1_000_000),
+		baseSha256: z.string().min(1),
+		baseMtimeMs: z.number().nonnegative(),
+		forceOverwrite: z.boolean().optional()
+	})
+	.strict();
+
+export const vaultDocLockSchema = z
+	.object({
+		isLocked: z.boolean()
+	})
+	.strict();
+
+export const vaultDocCopySchema = z
+	.object({
+		content: z.string().max(1_000_000)
+	})
+	.strict();
+
 export type LanguageInput = z.infer<typeof languageInputSchema>;
+export type LanguageUpdateInput = z.infer<typeof languageUpdateSchema>;
 export type GlobalAppearancePatch = z.infer<typeof globalAppearancePatchSchema>;
 export type LanguageTypographyOverridePatch = z.infer<typeof languageTypographyOverridePatchSchema>;
+export type VaultConfigInput = z.infer<typeof vaultConfigSchema>;
+export type VaultDocCreateInput = z.infer<typeof vaultDocCreateSchema>;
+export type VaultDocSaveInput = z.infer<typeof vaultDocSaveSchema>;

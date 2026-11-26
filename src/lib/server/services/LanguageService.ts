@@ -1,13 +1,24 @@
 import { randomUUID } from 'node:crypto';
-import type { Language } from '$lib/shared/contracts';
-import type { LanguageInput } from '$lib/shared/schemas';
-import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
+import type { Language, LanguageWithStats } from '$lib/shared/contracts';
+import type { LanguageInput, LanguageUpdateInput } from '$lib/shared/schemas';
+import type { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
+
+export interface LanguageFolderProvisioner {
+	provisionLanguageFolders(languageName: string): Promise<void>;
+}
 
 export class LanguageService {
-	constructor(private readonly languages: LanguageRepository) {}
+	constructor(
+		private readonly languages: LanguageRepository,
+		private readonly folderProvisioner?: LanguageFolderProvisioner
+	) {}
 
-	async list(): Promise<Language[]> {
-		return this.languages.list();
+	async list(options: { includeArchived?: boolean } = {}): Promise<Language[]> {
+		return this.languages.list(options);
+	}
+
+	async listWithStats(options: { includeArchived?: boolean } = {}): Promise<LanguageWithStats[]> {
+		return this.languages.listWithStats(options);
 	}
 
 	async findBySlug(slug: string): Promise<Language | undefined> {
@@ -18,7 +29,7 @@ export class LanguageService {
 		if (await this.languages.findBySlug(input.slug)) {
 			throw new LanguageAlreadyExistsError(input.slug);
 		}
-		return this.languages.insert({
+		const created = await this.languages.insert({
 			id: randomUUID(),
 			slug: input.slug,
 			name: input.name,
@@ -31,11 +42,30 @@ export class LanguageService {
 			vocabSchemaJson: input.vocabSchemaJson,
 			isArchived: false
 		});
+		await this.folderProvisioner?.provisionLanguageFolders(created.name);
+		return created;
+	}
+
+	async update(slug: string, patch: LanguageUpdateInput): Promise<Language> {
+		const updated = await this.languages.updateBySlug(slug, patch);
+		if (!updated) throw new LanguageDoesNotExistError(slug);
+		return updated;
+	}
+
+	async delete(slug: string): Promise<void> {
+		const removed = await this.languages.deleteBySlug(slug);
+		if (!removed) throw new LanguageDoesNotExistError(slug);
 	}
 }
 
 export class LanguageAlreadyExistsError extends Error {
 	constructor(slug: string) {
 		super(`A language with the slug "${slug}" already exists.`);
+	}
+}
+
+export class LanguageDoesNotExistError extends Error {
+	constructor(slug: string) {
+		super(`Language "${slug}" was not found.`);
 	}
 }

@@ -1,14 +1,40 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import LanguageWorkspace from '$lib/client/ui/LanguageWorkspace.svelte';
-	import { findLanguage, isWorkspaceSection } from '$lib/client/demo-languages';
-	const language = $derived(findLanguage(page.params.slug ?? ''));
+	import type { WorkspaceSection } from '$lib/shared/contracts';
+	import type { PageData } from './$types';
+
+	const VALID_SECTIONS = new Set<WorkspaceSection>([
+		'grammar',
+		'vocabulary',
+		'idioms',
+		'flashcards',
+		'tasks',
+		'calendar',
+		'notes',
+		'resources'
+	]);
+
+	let { data }: { data: PageData } = $props();
 	const sectionParam = $derived(page.params.section ?? '');
-	const section = $derived(isWorkspaceSection(sectionParam) ? sectionParam : undefined);
+	const section = $derived(
+		VALID_SECTIONS.has(sectionParam as WorkspaceSection) ? (sectionParam as WorkspaceSection) : undefined
+	);
 </script>
 
-{#if language && section}
-	<LanguageWorkspace {language} {section} />
+{#if section}
+	<LanguageWorkspace
+		language={data.language}
+		documents={data.documents}
+		vaultStatus={data.vaultStatus}
+		languageOverride={data.languageOverride}
+		isRemoteReadOnly={data.isRemoteReadOnly}
+		{section}
+	/>
 {:else}
-	<main class="simple-page"><a href="/">← All languages</a><p class="eyebrow">Not found</p><h1>Workspace section not found</h1></main>
+	<main class="simple-page">
+		<a href={`/languages/${data.language.slug}`}>← Back to {data.language.name}</a>
+		<p class="eyebrow">Not found</p>
+		<h1>Workspace section not found</h1>
+	</main>
 {/if}
