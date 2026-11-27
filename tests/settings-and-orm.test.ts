@@ -98,6 +98,20 @@ describe('Drizzle Repositories & Persisted Settings Separation', () => {
 
 		// Global fontSizePx remains 17 while Russian override remains 18 (strictly decoupled)
 		expect(reloadedGlobal.fontSizePx).toBe(17);
+
+		// Reset Russian nullable overrides back to defaults -> Global Settings must stay untouched
+		const resetOverride = await container2.settingsService.updateLanguageDisplayOverride('russian', {
+			fontFamily: null,
+			fontSizePx: null,
+			fontWeight: null,
+			lineHeight: null,
+			textDirection: 'ltr'
+		});
+		expect(resetOverride.fontFamily).toBeNull();
+		expect(resetOverride.fontSizePx).toBeNull();
+		expect(resetOverride.fontWeight).toBeNull();
+		expect(resetOverride.lineHeight).toBeNull();
+		expect((await container2.settingsService.getGlobalSettings()).fontSizePx).toBe(17);
 		container2.database.close();
 	});
 });

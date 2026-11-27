@@ -552,7 +552,13 @@ td { font: 13px var(--font-sans); }
 .sample-box header code { background: var(--bg-code); border-radius: 4px; color: var(--text-secondary); font: 11px var(--font-mono); padding: 2px 6px; }
 
 /* Markdown Prose Styling */
-.markdown-prose { color: var(--text-primary); font-family: var(--lang-font-family, var(--font-sans)); line-height: 1.7; }
+.markdown-prose {
+	color: var(--text-primary);
+	font-family: var(--lang-font-family, var(--font-sans));
+	font-size: var(--lang-font-size, 1rem);
+	font-weight: var(--lang-font-weight, 400);
+	line-height: var(--lang-line-height, 1.7);
+}
 .markdown-prose h1, .markdown-prose h2, .markdown-prose h3 { margin: 1.1em 0 0.45em; }
 .markdown-prose p { margin: 0 0 0.85em; }
 .markdown-prose ul, .markdown-prose ol { margin: 0 0 0.9em; padding-inline-start: 1.4em; }
@@ -722,6 +728,15 @@ td { font: 13px var(--font-sans); }
 .card-quick-nav { border-top: 1px solid var(--border-row); display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; }
 .card-quick-nav a { color: var(--accent-ink); font: 11px var(--font-mono); }
 .card-quick-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Phase 9 — Per-Language Settings Panel */
+.lang-settings-stack { display: grid; gap: 20px; max-width: 860px; }
+.override-pill { background: var(--bg-surface-muted); border: 1px solid var(--border-subtle); border-radius: 99px; color: var(--text-muted); font: 11px var(--font-mono); padding: 4px 10px; text-transform: uppercase; }
+.lang-preview-box { background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px 18px; }
+.lang-preview-box header { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 10px; }
+.lang-preview-box header span { color: var(--text-muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.lang-preview-box header code { background: var(--bg-code); border-radius: 4px; color: var(--text-secondary); font: 11px var(--font-mono); padding: 2px 6px; }
+.lang-preview-box p { color: var(--text-primary); margin: 0; }
 
 @media (max-width: 820px) {
 	.fsrs-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

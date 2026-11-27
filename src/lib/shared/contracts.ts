@@ -22,7 +22,8 @@ export type WorkspaceSection =
 	| 'tasks'
 	| 'calendar'
 	| 'notes'
-	| 'resources';
+	| 'resources'
+	| 'settings';
 
 export type GlobalAppearanceSettings = {
 	theme: Theme;

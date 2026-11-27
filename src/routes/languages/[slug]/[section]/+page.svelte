@@ -12,7 +12,8 @@
 		'tasks',
 		'calendar',
 		'notes',
-		'resources'
+		'resources',
+		'settings'
 	]);
 
 	let { data }: { data: PageData } = $props();

@@ -93,4 +93,34 @@ test('Phase 8: favicon serves 200, Languages is 2nd sidebar button, and default 
 	await expect(page.getByRole('link', { name: /BBC Learning English/i })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Cambridge Dictionary/i })).toBeVisible();
 	await expect(page.getByRole('link', { name: /The Guardian/i })).toBeVisible();
+
+	// 5. Phase 9: Per-Language Settings UI tab, persistence, live CSS propagation & independence from Global Settings
+	await page.goto(`${BASE_URL}/languages/english/settings`);
+	await expect(page.getByRole('heading', { name: /English Typography & Reading Direction/i })).toBeVisible();
+	await page.getByLabel('English font family').selectOption('monospace');
+	await page.getByLabel('English font size').fill('20');
+	await page.getByLabel('English font weight').selectOption('600');
+	await page.getByLabel('English line height').selectOption('1.8');
+	await page.getByRole('button', { name: 'Save Typography Settings' }).click();
+	await expect(page.getByText(/Saved English display settings/i)).toBeVisible();
+
+	// Reload and confirm overrides persisted and propagated into workspace CSS custom properties
+	await page.reload();
+	await expect(page.getByLabel('English font family')).toHaveValue('monospace');
+	await expect(page.getByLabel('English font weight')).toHaveValue('600');
+	await expect(page.getByLabel('English line height')).toHaveValue('1.8');
+	const workspaceStyle = await page.locator('main.language-workspace').getAttribute('style');
+	expect(workspaceStyle).toContain('--lang-font-size: 20px');
+	expect(workspaceStyle).toContain('--lang-font-weight: 600');
+	expect(workspaceStyle).toContain('--lang-line-height: 1.8');
+
+	// Verify Global Settings stayed independent (default 15px)
+	const globalRes = await page.request.get(`${BASE_URL}/api/settings`);
+	const globalJson = await globalRes.json();
+	expect(globalJson.settings.fontSizePx).toBe(15);
+
+	// Reset English overrides back to language defaults
+	await page.getByRole('button', { name: 'Reset to Language Defaults' }).click();
+	await expect(page.getByText(/Reset English typography to script defaults/i)).toBeVisible();
+	await expect(page.getByLabel('English font family')).toHaveValue('');
 });

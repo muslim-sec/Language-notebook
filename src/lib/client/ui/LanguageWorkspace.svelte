@@ -23,6 +23,7 @@
 	import FlashcardsRunner from './FlashcardsRunner.svelte';
 	import GrammarKanbanBoard from './GrammarKanbanBoard.svelte';
 	import LanguageFormModal from './LanguageFormModal.svelte';
+	import LanguageSettingsPanel from './LanguageSettingsPanel.svelte';
 	import MarkdownPreview, { type QuickAddSelection } from './MarkdownPreview.svelte';
 	import QuickAddVocabModal from './QuickAddVocabModal.svelte';
 	import ResourcesShelf from './ResourcesShelf.svelte';
@@ -74,7 +75,8 @@
 		{ id: 'flashcards', label: 'Flashcards' },
 		{ id: 'tasks', label: 'Tasks' },
 		{ id: 'calendar', label: 'Calendar' },
-		{ id: 'resources', label: 'Resources' }
+		{ id: 'resources', label: 'Resources' },
+		{ id: 'settings', label: 'Settings' }
 	];
 
 	const noteFilters: { id: 'all' | 'note' | 'reading' | 'essay' | 'thought'; label: string }[] = [
@@ -175,7 +177,7 @@
 <main
 	class="language-workspace lang-content"
 	data-script={typography.script}
-	style={`--lang-font-family: ${typography.fontStack}; --lang-line-height: ${typography.lineHeight};`}
+	style={`--lang-font-family: ${typography.fontStack}; --lang-font-size: ${typography.fontSizePx}px; --lang-font-weight: ${typography.fontWeight}; --lang-line-height: ${typography.lineHeight};`}
 >
 	<a class="back-link" href="/languages">← All languages</a>
 	<header
@@ -475,6 +477,23 @@
 				{isRemoteReadOnly}
 				onChanged={() => void invalidateAll()}
 			/>
+
+		{:else if section === 'settings'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">Per-Language Customization</p>
+					<h2>{language.name} settings</h2>
+				</div>
+			</div>
+
+			{#key language.slug}
+				<LanguageSettingsPanel
+					{language}
+					{languageOverride}
+					{isRemoteReadOnly}
+					onChanged={() => void invalidateAll()}
+				/>
+			{/key}
 		{/if}
 	</section>
 </main>
