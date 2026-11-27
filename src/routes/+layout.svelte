@@ -2,6 +2,7 @@
 	import { setContext, untrack } from 'svelte';
 	import '../app.css';
 	import { SETTINGS_CONTEXT_KEY, SettingsState } from '$lib/client/state/SettingsState.svelte';
+	import CommandPalette from '$lib/client/ui/CommandPalette.svelte';
 	import type { LayoutData } from './$types';
 	import type { Snippet } from 'svelte';
 
@@ -42,4 +43,5 @@
 	style={`--app-font-size: ${settingsState.current.fontSizePx}px;`}
 >
 	{@render children()}
+	<CommandPalette />
 </div>

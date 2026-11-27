@@ -171,6 +171,76 @@ export type VocabImportPreviewItem = {
 
 export type VocabImportResolutionAction = 'create' | 'keep_local' | 'use_imported' | 'import_as_copy' | 'skip';
 
+export type FlashcardRating = 'again' | 'hard' | 'good' | 'easy';
+
+export type FlashcardStateCode = 0 | 1 | 2 | 3;
+
+export type FlashcardQueueItem = {
+	id: string;
+	vocabularyId: string;
+	languageId: string;
+	languageSlug: string;
+	speechLang: string;
+	cardType: string;
+	state: FlashcardStateCode;
+	dueAt: number;
+	stability: number;
+	difficulty: number;
+	elapsedDays: number;
+	scheduledDays: number;
+	learningSteps: number;
+	reps: number;
+	lapses: number;
+	lastReviewAt: number | null;
+	suspended: boolean;
+	itemType: VocabularyItemType;
+	term: string;
+	meaning: string;
+	phonetic: string | null;
+	exampleSentence: string | null;
+	exampleTranslation: string | null;
+	cefrLevel: string | null;
+	audioPath: string | null;
+	metadata: Record<string, string>;
+	tags: string[];
+	intervalPreviews: Record<FlashcardRating, string>;
+};
+
+export type FlashcardDeckSummary = {
+	dueCount: number;
+	newCount: number;
+	learningCount: number;
+	reviewCount: number;
+	totalCount: number;
+	reviewedTodayCount: number;
+	availableLevels: string[];
+	availableTags: string[];
+};
+
+export type FlashcardDeckResponse = {
+	cards: FlashcardQueueItem[];
+	summary: FlashcardDeckSummary;
+};
+
+export type FlashcardReviewResult = {
+	card: FlashcardQueueItem;
+	reviewLogId: string;
+	nextDueAt: number;
+	scheduledDays: number;
+	state: FlashcardStateCode;
+};
+
+export type SearchResultItem = {
+	kind: 'document' | 'vocabulary';
+	id: string;
+	languageSlug: string;
+	title: string;
+	subtitle: string;
+	snippet: string;
+	href: string;
+	badge: string;
+};
+
 export type VaultStatus = {
 	vaultRootPath: string | null;
 	isConfigured: boolean;

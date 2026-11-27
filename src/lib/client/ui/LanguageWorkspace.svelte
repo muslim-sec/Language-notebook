@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { getContext } from 'svelte';
 	import { createVaultDoc, subscribeVaultEvents } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
 	import type {
 		Classification,
+		FlashcardDeckResponse,
 		GrammarKanbanBoardData,
 		LanguageTypographyOverride,
 		LanguageWithStats,
@@ -15,6 +17,7 @@
 		WorkspaceSection
 	} from '$lib/shared/contracts';
 	import { DEFAULT_GLOBAL_SETTINGS, resolveLanguageTypography } from '$lib/shared/typography';
+	import FlashcardsRunner from './FlashcardsRunner.svelte';
 	import GrammarKanbanBoard from './GrammarKanbanBoard.svelte';
 	import LanguageFormModal from './LanguageFormModal.svelte';
 	import MarkdownPreview, { type QuickAddSelection } from './MarkdownPreview.svelte';
@@ -27,6 +30,7 @@
 		grammarBoard,
 		vocabularyItems,
 		classifications,
+		flashcardDeck,
 		vaultStatus,
 		languageOverride,
 		isRemoteReadOnly = false,
@@ -37,6 +41,7 @@
 		grammarBoard: GrammarKanbanBoardData;
 		vocabularyItems: VocabularyItem[];
 		classifications: Classification[];
+		flashcardDeck: FlashcardDeckResponse;
 		vaultStatus: VaultStatus;
 		languageOverride?: LanguageTypographyOverride | null;
 		isRemoteReadOnly?: boolean;
@@ -94,8 +99,11 @@
 
 	$effect(() => {
 		const visibleList = section === 'grammar' ? grammarDocs : section === 'notes' ? filteredWritingDocs : [];
+		const requestedDocId = page.url.searchParams.get('doc');
 		if (visibleList.length === 0) {
 			selectedDocId = null;
+		} else if (requestedDocId && visibleList.some((doc) => doc.id === requestedDocId)) {
+			selectedDocId = requestedDocId;
 		} else if (!selectedDocId || !visibleList.some((doc) => doc.id === selectedDocId)) {
 			selectedDocId = visibleList[0]?.id ?? null;
 		}
@@ -384,6 +392,21 @@
 				onChanged={() => void invalidateAll()}
 			/>
 
+		{:else if section === 'flashcards'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">FSRS Spaced Repetition · Keyboard-First</p>
+					<h2>Flashcards</h2>
+				</div>
+			</div>
+
+			<FlashcardsRunner
+				{language}
+				initialDeck={flashcardDeck}
+				{isRemoteReadOnly}
+				onReviewed={() => void invalidateAll()}
+			/>
+
 		{:else}
 			<div class="content-title">
 				<div>
@@ -393,10 +416,10 @@
 			</div>
 			<div class="empty-panel">
 				<p>
-					The SQLite tables for this section are migrated and ready. FSRS Flashcards & Global Search (M4) and
-					Calendar, Tasks, Resources & Backups (M5) land in the next milestones.
+					The SQLite tables for this section are migrated and ready. Calendar, Tasks, Resources & Backups (M5)
+					land next.
 				</p>
-				<a class="secondary-button" href={`/languages/${language.slug}/vocabulary`}>Open Vocabulary →</a>
+				<a class="secondary-button" href={`/languages/${language.slug}/flashcards`}>Practice Flashcards →</a>
 			</div>
 		{/if}
 	</section>

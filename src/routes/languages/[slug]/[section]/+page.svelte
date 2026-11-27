@@ -29,6 +29,7 @@
 		grammarBoard={data.grammarBoard}
 		vocabularyItems={data.vocabularyItems}
 		classifications={data.classifications}
+		flashcardDeck={data.flashcardDeck}
 		vaultStatus={data.vaultStatus}
 		languageOverride={data.languageOverride}
 		isRemoteReadOnly={data.isRemoteReadOnly}

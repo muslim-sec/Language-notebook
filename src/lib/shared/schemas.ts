@@ -210,6 +210,32 @@ export const vocabImportRequestSchema = z
 	})
 	.strict();
 
+export const flashcardRatingSchema = z.enum(['again', 'hard', 'good', 'easy']);
+
+export const flashcardReviewSchema = z
+	.object({
+		rating: flashcardRatingSchema
+	})
+	.strict();
+
+export const flashcardSuspendSchema = z
+	.object({
+		suspended: z.boolean()
+	})
+	.strict();
+
+export const searchQuerySchema = z.object({
+	q: z.string().trim().min(1).max(120),
+	language: z
+		.string()
+		.trim()
+		.toLowerCase()
+		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+		.optional(),
+	scope: z.enum(['all', 'docs', 'vocab']).default('all'),
+	limit: z.coerce.number().int().min(1).max(50).default(24)
+});
+
 export type LanguageInput = z.infer<typeof languageInputSchema>;
 export type LanguageUpdateInput = z.infer<typeof languageUpdateSchema>;
 export type GlobalAppearancePatch = z.infer<typeof globalAppearancePatchSchema>;
@@ -222,3 +248,6 @@ export type ClassificationCreateInput = z.infer<typeof classificationCreateSchem
 export type VocabularyCreateInput = z.infer<typeof vocabularyCreateSchema>;
 export type VocabularyUpdateInput = z.infer<typeof vocabularyUpdateSchema>;
 export type VocabImportRequestInput = z.infer<typeof vocabImportRequestSchema>;
+export type FlashcardReviewInput = z.infer<typeof flashcardReviewSchema>;
+export type FlashcardSuspendInput = z.infer<typeof flashcardSuspendSchema>;
+export type SearchQueryInput = z.infer<typeof searchQuerySchema>;

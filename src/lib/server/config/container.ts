@@ -1,10 +1,14 @@
 import { DatabaseClient } from '$lib/server/db/client';
+import { FlashcardRepository } from '$lib/server/repositories/FlashcardRepository';
 import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
+import { SearchRepository } from '$lib/server/repositories/SearchRepository';
 import { SettingsRepository } from '$lib/server/repositories/SettingsRepository';
 import { VaultDocumentRepository } from '$lib/server/repositories/VaultDocumentRepository';
 import { VocabularyRepository } from '$lib/server/repositories/VocabularyRepository';
+import { FsrsService } from '$lib/server/services/FsrsService';
 import { GrammarKanbanService } from '$lib/server/services/GrammarKanbanService';
 import { LanguageService } from '$lib/server/services/LanguageService';
+import { SearchService } from '$lib/server/services/SearchService';
 import { SettingsService } from '$lib/server/services/SettingsService';
 import { VaultEventBus } from '$lib/server/services/VaultEventBus';
 import { VaultService } from '$lib/server/services/VaultService';
@@ -18,11 +22,15 @@ export class ApplicationContainer {
 	readonly settingsRepository: SettingsRepository;
 	readonly vaultDocumentRepository: VaultDocumentRepository;
 	readonly vocabularyRepository: VocabularyRepository;
+	readonly flashcardRepository: FlashcardRepository;
+	readonly searchRepository: SearchRepository;
 	readonly obsidianVaultAdapter: ObsidianVaultAdapter;
 	readonly vaultEventBus: VaultEventBus;
 	readonly vaultService: VaultService;
 	readonly grammarKanbanService: GrammarKanbanService;
 	readonly vocabularyService: VocabularyService;
+	readonly fsrsService: FsrsService;
+	readonly searchService: SearchService;
 	readonly languageService: LanguageService;
 	readonly settingsService: SettingsService;
 
@@ -36,6 +44,8 @@ export class ApplicationContainer {
 		this.settingsRepository = new SettingsRepository(database);
 		this.vaultDocumentRepository = new VaultDocumentRepository(database);
 		this.vocabularyRepository = new VocabularyRepository(database);
+		this.flashcardRepository = new FlashcardRepository(database);
+		this.searchRepository = new SearchRepository(database);
 		this.vaultService = new VaultService(
 			this.obsidianVaultAdapter,
 			this.vaultDocumentRepository,
@@ -54,6 +64,8 @@ export class ApplicationContainer {
 			this.languageRepository,
 			this.obsidianVaultAdapter
 		);
+		this.fsrsService = new FsrsService(this.flashcardRepository, this.languageRepository);
+		this.searchService = new SearchService(this.searchRepository);
 		this.languageService = new LanguageService(this.languageRepository, this.vaultService);
 		this.settingsService = new SettingsService(this.settingsRepository, this.languageRepository);
 	}
