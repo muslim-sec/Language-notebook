@@ -21,6 +21,7 @@
 	} from '$lib/shared/contracts';
 	import { DEFAULT_GLOBAL_SETTINGS, resolveLanguageTypography } from '$lib/shared/typography';
 	import FlashcardsRunner from './FlashcardsRunner.svelte';
+	import GrammarCardsGallery from './GrammarCardsGallery.svelte';
 	import GrammarKanbanBoard from './GrammarKanbanBoard.svelte';
 	import LanguageFormModal from './LanguageFormModal.svelte';
 	import LanguageSettingsPanel from './LanguageSettingsPanel.svelte';
@@ -73,6 +74,7 @@
 		{ id: 'vocabulary', label: 'Vocabulary' },
 		{ id: 'idioms', label: 'Idioms' },
 		{ id: 'flashcards', label: 'Flashcards' },
+		{ id: 'plan', label: 'Plan' },
 		{ id: 'tasks', label: 'Tasks' },
 		{ id: 'calendar', label: 'Calendar' },
 		{ id: 'resources', label: 'Resources' },
@@ -113,7 +115,8 @@
 	const headerAccent = $derived(coverAccent(language.coverImageUrl));
 
 	$effect(() => {
-		const visibleList = section === 'grammar' ? grammarDocs : section === 'notes' ? filteredWritingDocs : [];
+		const visibleList =
+			section === 'grammar' || section === 'plan' ? grammarDocs : section === 'notes' ? filteredWritingDocs : [];
 		const requestedDocId = page.url.searchParams.get('doc');
 		if (visibleList.length === 0) {
 			selectedDocId = null;
@@ -154,8 +157,8 @@
 				level: newDocType === 'grammar' ? newDocLevel.trim() || language.cefrLevel : null
 			});
 			showCreateDoc = false;
-			selectedDocId = created.id;
 			await invalidateAll();
+			selectedDocId = created.id;
 		} catch (err) {
 			createError = err instanceof Error ? err.message : 'Unable to create Markdown file.';
 		} finally {
@@ -264,6 +267,7 @@
 					<p class="eyebrow">Quick links</p>
 					<div class="quick-links">
 						<a href={`/languages/${language.slug}/grammar`}>Grammar <span>{language.grammarCount} lessons</span></a>
+						<a href={`/languages/${language.slug}/plan`}>Plan <span>5-stage board</span></a>
 						<a href={`/languages/${language.slug}/notes`}>Notes & Writing <span>{language.noteCount} files</span></a>
 						<a href={`/languages/${language.slug}/vocabulary`}>Vocabulary <span>{language.vocabCount} items</span></a>
 						<a href={`/languages/${language.slug}/flashcards`}>Flashcards <span>{language.dueCount} due</span></a>
@@ -283,7 +287,7 @@
 		{:else if section === 'grammar'}
 			<div class="content-title">
 				<div>
-					<p class="eyebrow">Obsidian-backed five-stage board</p>
+					<p class="eyebrow">Obsidian Vault · Lesson Cards</p>
 					<h2>Grammar notebook</h2>
 				</div>
 				{#if !isRemoteReadOnly && vaultStatus.isAccessible}
@@ -294,6 +298,51 @@
 			{#if !vaultStatus.isAccessible}
 				<div class="empty-panel">
 					<p>Connect your Obsidian vault folder in Settings to browse and edit real Markdown grammar lessons.</p>
+					<a class="button" href="/settings">Connect vault</a>
+				</div>
+			{:else}
+				<GrammarCardsGallery
+					board={grammarBoard}
+					languageSlug={language.slug}
+					{selectedDocId}
+					{isRemoteReadOnly}
+					onSelect={(docId) => (selectedDocId = docId)}
+					onNewLesson={() => openCreateModal('grammar')}
+				/>
+
+				{#if selectedDocId}
+					<div style="margin-top: 22px;">
+						<MarkdownPreview
+							documentId={selectedDocId}
+							{isRemoteReadOnly}
+							onDocumentUpdated={() => void invalidateAll()}
+							onCopyCreated={(copy) => {
+								selectedDocId = copy.id;
+								void invalidateAll();
+							}}
+							onQuickAdd={(selection) => (quickAddSelection = selection)}
+						/>
+					</div>
+				{/if}
+			{/if}
+
+		{:else if section === 'plan'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">Five-Stage Roadmap · Synced with Obsidian YAML</p>
+					<h2>Study plan</h2>
+				</div>
+				<div class="header-actions">
+					<a class="secondary-button" href={`/languages/${language.slug}/grammar`}>Open Grammar Cards</a>
+					{#if !isRemoteReadOnly && vaultStatus.isAccessible}
+						<button type="button" class="button" onclick={() => openCreateModal('grammar')}>New lesson</button>
+					{/if}
+				</div>
+			</div>
+
+			{#if !vaultStatus.isAccessible}
+				<div class="empty-panel">
+					<p>Connect your Obsidian vault folder in Settings to track and update your five-stage lesson roadmap.</p>
 					<a class="button" href="/settings">Connect vault</a>
 				</div>
 			{:else}

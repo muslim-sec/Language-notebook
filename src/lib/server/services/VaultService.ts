@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { basename, dirname, extname } from 'node:path';
 import type {
+	Language,
 	VaultDocType,
 	VaultDocumentDetail,
 	VaultDocumentSummary,
@@ -12,6 +13,7 @@ import type { LanguageRepository } from '$lib/server/repositories/LanguageReposi
 import type { SettingsRepository } from '$lib/server/repositories/SettingsRepository';
 import type { VaultDocumentRepository } from '$lib/server/repositories/VaultDocumentRepository';
 import { buildMarkdownDocument } from '$lib/server/storage/FrontmatterParser';
+import { patchMarkdownFrontmatter } from '$lib/server/storage/FrontmatterPatcher';
 import {
 	folderForDocType,
 	inferDocTypeFromPath,
@@ -19,6 +21,7 @@ import {
 	type AssetFileResult,
 	type ObsidianVaultAdapter
 } from '$lib/server/storage/ObsidianVaultAdapter';
+import { buildStarterGrammarLessons } from './starterLessons';
 import { VaultNotAccessibleError } from '$lib/server/storage/VaultPathGuard';
 import type { VaultEventBus } from './VaultEventBus';
 
@@ -104,6 +107,36 @@ export class VaultService {
 	async provisionLanguageFolders(languageName: string): Promise<void> {
 		if (!this.#isAccessible) return;
 		await this.adapter.ensureLanguageFolders(languageName);
+	}
+
+	/**
+	 * Idempotently provisions universal starter grammar lessons (Alphabet & Pronunciation, Slang & Insults)
+	 * inside `<Vault>/<Language>/Grammar/` without overwriting any existing notes.
+	 */
+	async provisionStarterGrammarLessons(language: Pick<Language, 'slug' | 'name' | 'nativeName'>): Promise<void> {
+		if (!this.#isAccessible) return;
+		const existing = await this.listDocuments({ languageSlug: language.slug, docTypes: ['grammar'] });
+		const existingTags = new Set(existing.flatMap((doc) => doc.tags.map((t) => t.toLowerCase())));
+		const existingTitles = new Set(existing.map((doc) => doc.title.trim().toLowerCase()));
+
+		for (const template of buildStarterGrammarLessons(language)) {
+			if (existingTags.has(template.key) || existingTitles.has(template.title.toLowerCase())) {
+				continue;
+			}
+			const created = await this.createDocument({
+				languageSlug: language.slug,
+				docType: 'grammar',
+				title: template.title,
+				level: template.level,
+				body: template.body
+			});
+			const patched = patchMarkdownFrontmatter(created.rawContent, { tags: template.tags });
+			await this.adapter.saveMarkdownFile(created.relativePath, patched, {
+				baseSha256: created.contentSha256,
+				baseMtimeMs: created.fileMtimeMs
+			});
+			await this.indexSingleFile(created.relativePath);
+		}
 	}
 
 	async getStatus(): Promise<VaultStatus> {

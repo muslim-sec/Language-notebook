@@ -5,6 +5,7 @@ import type { LanguageRepository } from '$lib/server/repositories/LanguageReposi
 
 export interface LanguageFolderProvisioner {
 	provisionLanguageFolders(languageName: string): Promise<void>;
+	provisionStarterGrammarLessons?(language: Pick<Language, 'slug' | 'name' | 'nativeName'>): Promise<void>;
 }
 
 export class LanguageService {
@@ -25,7 +26,7 @@ export class LanguageService {
 		return this.languages.findBySlug(slug);
 	}
 
-	async create(input: LanguageInput): Promise<Language> {
+	async create(input: LanguageInput, options: { skipStarterLessons?: boolean } = {}): Promise<Language> {
 		if (await this.languages.findBySlug(input.slug)) {
 			throw new LanguageAlreadyExistsError(input.slug);
 		}
@@ -43,6 +44,9 @@ export class LanguageService {
 			isArchived: false
 		});
 		await this.folderProvisioner?.provisionLanguageFolders(created.name);
+		if (!options.skipStarterLessons) {
+			await this.folderProvisioner?.provisionStarterGrammarLessons?.(created);
+		}
 		return created;
 	}
 

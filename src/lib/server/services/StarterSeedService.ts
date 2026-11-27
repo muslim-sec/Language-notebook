@@ -479,17 +479,20 @@ export class StarterSeedService {
 		const hasVault = await this.#ensureAccessibleVault(options.defaultVaultPath, options.watch ?? false);
 
 		if (!existingRussian) {
-			await this.languageService.create({
-				slug: 'russian',
-				name: 'Russian',
-				nativeName: 'Русский',
-				flagCode: 'RU',
-				coverImageUrl: 'preset:rose',
-				cefrLevel: 'A1',
-				dictionaryUrl: 'https://context.reverso.net/translation/',
-				speechLang: 'ru-RU',
-				vocabSchemaJson: '[]'
-			});
+			await this.languageService.create(
+				{
+					slug: 'russian',
+					name: 'Russian',
+					nativeName: 'Русский',
+					flagCode: 'RU',
+					coverImageUrl: 'preset:rose',
+					cefrLevel: 'A1',
+					dictionaryUrl: 'https://context.reverso.net/translation/',
+					speechLang: 'ru-RU',
+					vocabSchemaJson: '[]'
+				},
+				{ skipStarterLessons: true }
+			);
 		}
 
 		const now = Date.now();
@@ -590,6 +593,22 @@ export class StarterSeedService {
 						status: 'not_started',
 						tags: ['passive', 'verbs'],
 						body: '# الفعل المبني للمجهول — Страдательный залог\n\nصياغة المبني للمجهول باستخدام اللاحقة **-ся** أو اسم المفعول المختصر.\n'
+					},
+					{
+						title: 'شتائم وعبارات الشارع — Slang & Insults',
+						status: 'not_started',
+						tags: ['slang', 'insults', 'culture'],
+						body: [
+							'# شتائم وعبارات الشارع — Slang & Insults',
+							'',
+							'ملاحظات حول العبارات العامية الحادة والشتائم التي تسمعها في الأفلام أو الشارع الروسي مع تحذير مستوى الأدب حتى تفهمها دون استخدامها خطأً.',
+							'',
+							'| العبارة | المعنى الحرفي | المعنى المقصود | مستوى الاستخدام |',
+							'| --- | --- | --- | --- |',
+							'| Блин! | فطيرة (بانكيك) | يا إلهي! / تباً (مخففة) | شائعة وغير نابية |',
+							'| Дура́к | أحمق | غبي / أحمق | غير رسمي — تجنّبها مع الغرباء |',
+							'| Хватит! | يكفي! | توقّف عن هذا! | مباشر / حازم |'
+						].join('\n')
 					}
 				];
 
@@ -885,5 +904,13 @@ export class StarterSeedService {
 
 		await this.settings.upsertGlobalValues([[PERSONAL_RUSSIAN_SEED_KEY, 'true']]);
 		return { seeded: true };
+	}
+
+	/** Idempotently ensures every existing language has Alphabet & Pronunciation + Slang & Insults starter lessons. */
+	async ensureStarterLessonsForAllLanguages(): Promise<void> {
+		const langs = await this.languageService.list({ includeArchived: true });
+		for (const lang of langs) {
+			await this.vaultService.provisionStarterGrammarLessons(lang);
+		}
 	}
 }

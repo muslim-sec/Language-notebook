@@ -34,11 +34,13 @@ describe('Phase 8: Default English Starter Seed & Personal Russian Seed', () => 
 			expect(langs.length).toBe(1);
 			expect(langs[0]?.slug).toBe('english');
 
-			// 5 Grammar lessons across all 5 Kanban stages + 1 overdue revision
+			// 5 stage lessons + 2 universal starter lessons (Alphabet & Pronunciation, Slang & Insults) = 7
 			const board = await container1.grammarKanbanService.getBoard('english');
-			expect(board.cards.length).toBe(5);
+			expect(board.cards.length).toBe(7);
 			expect(new Set(board.cards.map((c) => c.kanbanStatus)).size).toBe(5);
 			expect(board.overdueCount).toBe(1);
+			expect(board.cards.some((c) => c.tags.includes('alphabet'))).toBe(true);
+			expect(board.cards.some((c) => c.tags.includes('insults'))).toBe(true);
 
 			// Notes & Writing across Reading, Note, Essay, Thought
 			const notes = await container1.vaultService.listDocuments({
@@ -109,9 +111,25 @@ describe('Phase 8: Default English Starter Seed & Personal Russian Seed', () => 
 			expect(langs.map((l) => l.slug).sort()).toEqual(['english', 'russian']);
 
 			const board = await container.grammarKanbanService.getBoard('russian');
-			expect(board.cards.length).toBe(9);
+			expect(board.cards.length).toBe(10);
 			expect(board.cards.find((c) => c.title === 'ظبط الأبجدية الروسية')?.kanbanStatus).toBe('in_progress');
-			expect(board.cards.filter((c) => c.kanbanStatus === 'not_started').length).toBe(8);
+			expect(board.cards.filter((c) => c.kanbanStatus === 'not_started').length).toBe(9);
+			expect(board.cards.some((c) => c.tags.includes('insults'))).toBe(true);
+
+			// Creating any new language automatically provisions Alphabet & Pronunciation + Slang & Insults
+			await container.languageService.create({
+				slug: 'turkish',
+				name: 'Turkish',
+				nativeName: 'Türkçe',
+				flagCode: 'TR',
+				coverImageUrl: 'preset:sage',
+				cefrLevel: 'A1',
+				dictionaryUrl: null,
+				speechLang: 'tr-TR',
+				vocabSchemaJson: '[]'
+			});
+			const trBoard = await container.grammarKanbanService.getBoard('turkish');
+			expect(trBoard.cards.map((c) => c.title).sort()).toEqual(['Alphabet and Pronunciation', 'Slang and Insults']);
 
 			const resources = await container.resourceService.listResources('russian');
 			expect(resources.some((r) => r.title.includes('محمود عبد الوهاب'))).toBe(true);

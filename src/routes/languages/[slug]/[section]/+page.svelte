@@ -9,6 +9,7 @@
 		'vocabulary',
 		'idioms',
 		'flashcards',
+		'plan',
 		'tasks',
 		'calendar',
 		'notes',

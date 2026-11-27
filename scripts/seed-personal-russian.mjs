@@ -10,6 +10,7 @@ try {
 	const container = new ApplicationContainer();
 	await container.initialize({ watchVault: false, seedDefaultEnglish: true });
 	const russianResult = await container.starterSeedService.seedPersonalRussian({ watch: false });
+	await container.starterSeedService.ensureStarterLessonsForAllLanguages();
 	const allLanguages = await container.languageService.listWithStats({ includeArchived: true });
 	console.log('Personal Russian seed complete:', russianResult);
 	for (const lang of allLanguages) {

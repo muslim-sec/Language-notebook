@@ -19,6 +19,7 @@ export type WorkspaceSection =
 	| 'vocabulary'
 	| 'idioms'
 	| 'flashcards'
+	| 'plan'
 	| 'tasks'
 	| 'calendar'
 	| 'notes'

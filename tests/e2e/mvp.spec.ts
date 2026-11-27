@@ -68,12 +68,15 @@ test('full MVP v1 browser journey: Vault, Kanban YAML, Quick-Add, FSRS keyboard 
 	await page.getByRole('button', { name: 'Create Language' }).click();
 	await expect(page.getByRole('heading', { name: 'Russian' })).toBeVisible();
 
-	// 3. Create Grammar Lesson & test 5-stage Kanban persistence to Obsidian disk YAML (M2)
+	// 3. Grammar Cards Gallery (auto-provisioned Alphabet + Slang & Insults) & create Grammar Lesson (M2 + P10)
 	await page.goto(`${BASE_URL}/languages/russian/grammar`);
-	await page.getByRole('button', { name: 'New lesson' }).click();
+	await expect(page.locator('.grammar-gallery-grid')).toContainText('Alphabet and Pronunciation');
+	await expect(page.locator('.grammar-gallery-grid')).toContainText('Slang and Insults');
+
+	await page.getByRole('button', { name: 'New lesson', exact: true }).click();
 	await page.getByPlaceholder('01 Russian Alphabet').fill('01 Accusative Case');
 	await page.getByRole('button', { name: 'Create .md File' }).click();
-	await expect(page.getByRole('button', { name: /01 Accusative Case/i })).toBeVisible();
+	await expect(page.locator('.grammar-gallery-grid').getByRole('button', { name: /01 Accusative Case/i })).toBeVisible();
 
 	// Quick-edit Markdown body to add Arabic + Russian sentence for Quick-Add
 	await page.locator('.doc-sheet').getByRole('button', { name: 'Edit', exact: true }).click();
@@ -83,20 +86,26 @@ test('full MVP v1 browser journey: Vault, Kanban YAML, Quick-Add, FSRS keyboard 
 	await page.locator('.doc-sheet').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.locator('.markdown-prose')).toContainText('молоко');
 
-	// Move lesson to 'done' via accessible Stage selector -> verify post-Done prompt + reload persistence + disk YAML
+	// Move lesson to 'done' on the dedicated Plan Kanban tab -> verify post-Done prompt + reload persistence + disk YAML
+	await page.goto(`${BASE_URL}/languages/russian/plan`);
+	await page.getByRole('button', { name: /01 Accusative Case/i }).click();
 	await page.getByLabel('Lesson Kanban stage').selectOption('done');
 	await expect(page.getByText(/Completed "01 Accusative Case"/i)).toBeVisible();
 	await page.reload();
+	await page.getByRole('button', { name: /01 Accusative Case/i }).click();
 	await expect(page.getByLabel('Lesson Kanban stage')).toHaveValue('done');
 
 	const grammarEntries = await readdir(join(vaultDir, 'Russian', 'Grammar'), { recursive: true });
-	const lessonFile = grammarEntries.find((entry) => entry.endsWith('.md'));
+	const lessonFile = grammarEntries.find((entry) => entry.toLowerCase().includes('accusative') && entry.endsWith('.md'));
 	expect(lessonFile).toBeTruthy();
 	const diskLesson = await readFile(join(vaultDir, 'Russian', 'Grammar', lessonFile!), 'utf8');
 	expect(diskLesson).toContain('status: done');
 	expect(diskLesson).toContain('Я пью свежее молоко утром.');
 
-	// 4. Quick-Add Vocabulary from Markdown Preview word selection (M3)
+	// 4. Quick-Add Vocabulary from Markdown Preview word selection inside Grammar Cards view (M3)
+	await page.goto(`${BASE_URL}/languages/russian/grammar`);
+	await page.locator('.grammar-gallery-grid').getByRole('button', { name: /01 Accusative Case/i }).click();
+	await expect(page.locator('.markdown-prose')).toContainText('молоко');
 	await page.locator('.markdown-prose').evaluate((el) => {
 		const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		let node: Node | null;

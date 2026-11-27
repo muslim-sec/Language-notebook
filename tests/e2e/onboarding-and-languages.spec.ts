@@ -72,8 +72,21 @@ test('Phase 8: favicon serves 200, Languages is 2nd sidebar button, and default 
 	await expect(page).toHaveURL(`${BASE_URL}/languages/english`);
 	await expect(page.getByText('Daily British Listening Goal')).toBeVisible();
 
-	// Grammar 5-stage Kanban + overdue pill
+	// Workspace nav places Plan directly before Tasks
+	const workspaceTabs = await page.locator('nav.workspace-nav a').allTextContents();
+	expect(workspaceTabs.indexOf('Plan')).toBeGreaterThan(0);
+	expect(workspaceTabs.indexOf('Tasks')).toBe(workspaceTabs.indexOf('Plan') + 1);
+
+	// Grammar Cards Gallery view (includes Alphabet & Slang/Insults starter cards)
 	await page.goto(`${BASE_URL}/languages/english/grammar`);
+	await expect(page.locator('.grammar-gallery-grid')).toBeVisible();
+	await expect(page.locator('.grammar-gallery-grid')).toContainText('Alphabet and Pronunciation');
+	await expect(page.locator('.grammar-gallery-grid')).toContainText('Slang and Insults');
+	await expect(page.locator('.grammar-gallery-grid')).toContainText('Listening and Reading with British Accent');
+
+	// Dedicated Plan 5-stage Kanban + overdue pill
+	await page.goto(`${BASE_URL}/languages/english/plan`);
+	await expect(page.locator('.kanban')).toBeVisible();
 	await expect(page.getByText('Listening and Reading with British Accent')).toBeVisible();
 	await expect(page.locator('.overdue-pill')).toBeVisible();
 
