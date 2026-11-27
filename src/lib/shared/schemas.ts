@@ -59,7 +59,9 @@ export const globalAppearancePatchSchema = z
 		globalFont: globalFontSchema.optional(),
 		decorativeHandwriting: z.boolean().optional(),
 		fontSizePx: z.number().int().min(13).max(22).optional(),
-		ruledPaper: z.boolean().optional()
+		arabicFontSizePx: z.number().int().min(14).max(26).optional(),
+		ruledPaper: z.boolean().optional(),
+		lanReadOnly: z.boolean().optional()
 	})
 	.strict();
 
@@ -235,6 +237,339 @@ export const searchQuerySchema = z.object({
 	scope: z.enum(['all', 'docs', 'vocab']).default('all'),
 	limit: z.coerce.number().int().min(1).max(50).default(24)
 });
+
+const optionalSlugSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+	.nullable()
+	.optional();
+
+export const studyTaskCreateSchema = z
+	.object({
+		kind: z.literal('task'),
+		languageSlug: optionalSlugSchema,
+		linkedDocumentId: z.string().trim().max(120).nullable().optional(),
+		title: z.string().trim().min(1).max(200),
+		estimatedMinutes: z.number().int().min(1).max(600).nullable().optional(),
+		dueAt: z.number().int().positive().nullable().optional(),
+		remindAt: z.number().int().positive().nullable().optional(),
+		tags: z.array(z.string().trim().min(1).max(40)).max(15).default([])
+	})
+	.strict();
+
+export const studyTaskUpdateSchema = z
+	.object({
+		title: z.string().trim().min(1).max(200).optional(),
+		estimatedMinutes: z.number().int().min(1).max(600).nullable().optional(),
+		dueAt: z.number().int().positive().nullable().optional(),
+		remindAt: z.number().int().positive().nullable().optional(),
+		snoozedUntil: z.number().int().positive().nullable().optional(),
+		snoozeMinutes: z.number().int().min(5).max(10_080).optional(),
+		isCompleted: z.boolean().optional(),
+		tags: z.array(z.string().trim().min(1).max(40)).max(15).optional()
+	})
+	.strict();
+
+export const studyScheduleCreateSchema = z
+	.object({
+		kind: z.literal('schedule'),
+		languageSlug: optionalSlugSchema,
+		title: z.string().trim().min(1).max(160),
+		activityType: z.string().trim().min(1).max(60).default('study'),
+		frequency: z.enum(['daily', 'weekly']).default('weekly'),
+		daysOfWeek: z.array(z.number().int().min(0).max(6)).max(7).default([1, 3, 5]),
+		startTimeHhmm: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM 24h format.'),
+		durationMinutes: z.number().int().min(5).max(480).default(30),
+		reminderEnabled: z.boolean().default(true)
+	})
+	.strict();
+
+export const studyScheduleUpdateSchema = z
+	.object({
+		title: z.string().trim().min(1).max(160).optional(),
+		startTimeHhmm: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+		durationMinutes: z.number().int().min(5).max(480).optional(),
+		reminderEnabled: z.boolean().optional(),
+		isActive: z.boolean().optional()
+	})
+	.strict();
+
+export const studyEventCreateSchema = z
+	.object({
+		kind: z.literal('event'),
+		languageSlug: optionalSlugSchema,
+		title: z.string().trim().min(1).max(160),
+		startsAt: z.number().int().positive(),
+		durationMinutes: z.number().int().min(5).max(600).default(45),
+		notes: z.string().trim().max(1000).nullable().optional()
+	})
+	.strict();
+
+export const calendarCreateSchema = z.discriminatedUnion('kind', [
+	studyTaskCreateSchema,
+	studyScheduleCreateSchema,
+	studyEventCreateSchema
+]);
+
+export const resourceCategorySchema = z.enum(['youtube', 'tools', 'culture']);
+
+export const resourceCreateSchema = z
+	.object({
+		languageSlug: z
+			.string()
+			.trim()
+			.toLowerCase()
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+		category: resourceCategorySchema,
+		title: z.string().trim().min(1).max(160),
+		url: z
+			.string()
+			.trim()
+			.url()
+			.max(800)
+			.refine((val) => /^https?:\/\//i.test(val), 'Only http:// and https:// URLs are allowed.'),
+		tags: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
+		notes: z.string().trim().max(1000).nullable().optional()
+	})
+	.strict();
+
+export const resourceUpdateSchema = z
+	.object({
+		category: resourceCategorySchema.optional(),
+		title: z.string().trim().min(1).max(160).optional(),
+		url: z
+			.string()
+			.trim()
+			.url()
+			.max(800)
+			.refine((val) => /^https?:\/\//i.test(val), 'Only http:// and https:// URLs are allowed.')
+			.optional(),
+		tags: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
+		notes: z.string().trim().max(1000).nullable().optional()
+	})
+	.strict();
+
+export const stickyNoteCreateSchema = z
+	.object({
+		languageSlug: optionalSlugSchema,
+		title: z.string().trim().min(1).max(120),
+		body: z.string().trim().max(2000).default(''),
+		colorToken: accentColorSchema.default('sage'),
+		isPinned: z.boolean().default(false)
+	})
+	.strict();
+
+export const stickyNoteUpdateSchema = z
+	.object({
+		title: z.string().trim().min(1).max(120).optional(),
+		body: z.string().trim().max(2000).optional(),
+		colorToken: accentColorSchema.optional(),
+		sortOrder: z.number().int().min(0).max(10_000).optional(),
+		isPinned: z.boolean().optional()
+	})
+	.strict();
+
+export const brainBackupSchema = z.object({
+	version: z.literal(1),
+	exportedAt: z.string().min(1),
+	tables: z.object({
+		appSettings: z.array(z.object({ key: z.string(), value: z.string(), updatedAt: z.number() })),
+		languages: z.array(
+			z.object({
+				id: z.string(),
+				slug: z.string(),
+				name: z.string(),
+				nativeName: z.string(),
+				flagCode: z.string(),
+				coverImageUrl: z.string().nullable(),
+				cefrLevel: z.string(),
+				dictionaryUrl: z.string().nullable(),
+				speechLang: z.string(),
+				vocabSchemaJson: z.string(),
+				isArchived: z.boolean(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		languageDisplaySettings: z.array(
+			z.object({
+				languageId: z.string(),
+				fontFamily: z.string().nullable(),
+				fontSizePx: z.number().nullable(),
+				fontWeight: z.number().nullable(),
+				lineHeight: z.string().nullable(),
+				textDirection: z.string(),
+				updatedAt: z.number()
+			})
+		),
+		classifications: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string(),
+				name: z.string(),
+				colorToken: z.string(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		vocabularyItems: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string(),
+				classificationId: z.string().nullable(),
+				itemType: z.string(),
+				term: z.string(),
+				meaning: z.string(),
+				phonetic: z.string().nullable(),
+				exampleSentence: z.string().nullable(),
+				exampleTranslation: z.string().nullable(),
+				cefrLevel: z.string().nullable(),
+				partOfSpeech: z.string().nullable(),
+				audioPath: z.string().nullable(),
+				sourceDocumentId: z.string().nullable(),
+				sourceExcerpt: z.string().nullable(),
+				metadataJson: z.string(),
+				tagsJson: z.string(),
+				notes: z.string().nullable(),
+				isFavorite: z.boolean(),
+				deletedAt: z.number().nullable(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		flashcards: z.array(
+			z.object({
+				id: z.string(),
+				vocabularyId: z.string(),
+				languageId: z.string(),
+				cardType: z.string(),
+				state: z.number(),
+				dueAt: z.number(),
+				stability: z.number(),
+				difficulty: z.number(),
+				elapsedDays: z.number(),
+				scheduledDays: z.number(),
+				learningSteps: z.number(),
+				reps: z.number(),
+				lapses: z.number(),
+				lastReviewAt: z.number().nullable(),
+				suspended: z.boolean()
+			})
+		),
+		reviewLogs: z.array(
+			z.object({
+				id: z.string(),
+				flashcardId: z.string(),
+				rating: z.number(),
+				state: z.number(),
+				dueAt: z.number(),
+				stability: z.number(),
+				difficulty: z.number(),
+				elapsedDays: z.number(),
+				lastElapsedDays: z.number(),
+				scheduledDays: z.number(),
+				reviewedAt: z.number()
+			})
+		),
+		studySchedules: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string().nullable(),
+				title: z.string(),
+				activityType: z.string(),
+				ruleJson: z.string(),
+				startTimeHhmm: z.string(),
+				durationMinutes: z.number(),
+				reminderEnabled: z.boolean(),
+				isActive: z.boolean(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		studyEvents: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string().nullable(),
+				title: z.string(),
+				startsAt: z.number(),
+				durationMinutes: z.number(),
+				notes: z.string().nullable(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		studyTasks: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string().nullable(),
+				linkedDocumentId: z.string().nullable(),
+				scheduleId: z.string().nullable(),
+				title: z.string(),
+				estimatedMinutes: z.number().nullable(),
+				dueAt: z.number().nullable(),
+				remindAt: z.number().nullable(),
+				snoozedUntil: z.number().nullable(),
+				isCompleted: z.boolean(),
+				completedAt: z.number().nullable(),
+				tagsJson: z.string(),
+				createdAt: z.number(),
+				updatedAt: z.number()
+			})
+		),
+		studySessions: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string().nullable(),
+				taskId: z.string().nullable(),
+				scheduleId: z.string().nullable(),
+				activityType: z.string(),
+				startedAt: z.number(),
+				endedAt: z.number().nullable(),
+				durationMinutes: z.number(),
+				notes: z.string().nullable(),
+				createdAt: z.number()
+			})
+		),
+		resources: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string(),
+				category: z.string(),
+				title: z.string(),
+				url: z.string(),
+				tagsJson: z.string(),
+				notes: z.string().nullable(),
+				createdAt: z.number()
+			})
+		),
+		stickyNotes: z.array(
+			z.object({
+				id: z.string(),
+				languageId: z.string().nullable(),
+				title: z.string(),
+				body: z.string(),
+				colorToken: z.string(),
+				sortOrder: z.number(),
+				isPinned: z.boolean(),
+				updatedAt: z.number()
+			})
+		)
+	})
+});
+
+export type StudyTaskCreateInput = z.infer<typeof studyTaskCreateSchema>;
+export type StudyTaskUpdateInput = z.infer<typeof studyTaskUpdateSchema>;
+export type StudyScheduleCreateInput = z.infer<typeof studyScheduleCreateSchema>;
+export type StudyScheduleUpdateInput = z.infer<typeof studyScheduleUpdateSchema>;
+export type StudyEventCreateInput = z.infer<typeof studyEventCreateSchema>;
+export type CalendarCreateInput = z.infer<typeof calendarCreateSchema>;
+export type ResourceCreateInput = z.infer<typeof resourceCreateSchema>;
+export type ResourceUpdateInput = z.infer<typeof resourceUpdateSchema>;
+export type StickyNoteCreateInput = z.infer<typeof stickyNoteCreateSchema>;
+export type StickyNoteUpdateInput = z.infer<typeof stickyNoteUpdateSchema>;
+export type BrainBackupPayload = z.infer<typeof brainBackupSchema>;
 
 export type LanguageInput = z.infer<typeof languageInputSchema>;
 export type LanguageUpdateInput = z.infer<typeof languageUpdateSchema>;

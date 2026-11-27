@@ -1,13 +1,19 @@
 import { DatabaseClient } from '$lib/server/db/client';
+import { BackupRepository } from '$lib/server/repositories/BackupRepository';
+import { CalendarRepository } from '$lib/server/repositories/CalendarRepository';
 import { FlashcardRepository } from '$lib/server/repositories/FlashcardRepository';
 import { LanguageRepository } from '$lib/server/repositories/LanguageRepository';
+import { ResourceRepository } from '$lib/server/repositories/ResourceRepository';
 import { SearchRepository } from '$lib/server/repositories/SearchRepository';
 import { SettingsRepository } from '$lib/server/repositories/SettingsRepository';
 import { VaultDocumentRepository } from '$lib/server/repositories/VaultDocumentRepository';
 import { VocabularyRepository } from '$lib/server/repositories/VocabularyRepository';
+import { BackupService } from '$lib/server/services/BackupService';
+import { CalendarService } from '$lib/server/services/CalendarService';
 import { FsrsService } from '$lib/server/services/FsrsService';
 import { GrammarKanbanService } from '$lib/server/services/GrammarKanbanService';
 import { LanguageService } from '$lib/server/services/LanguageService';
+import { ResourceService } from '$lib/server/services/ResourceService';
 import { SearchService } from '$lib/server/services/SearchService';
 import { SettingsService } from '$lib/server/services/SettingsService';
 import { VaultEventBus } from '$lib/server/services/VaultEventBus';
@@ -24,6 +30,9 @@ export class ApplicationContainer {
 	readonly vocabularyRepository: VocabularyRepository;
 	readonly flashcardRepository: FlashcardRepository;
 	readonly searchRepository: SearchRepository;
+	readonly calendarRepository: CalendarRepository;
+	readonly resourceRepository: ResourceRepository;
+	readonly backupRepository: BackupRepository;
 	readonly obsidianVaultAdapter: ObsidianVaultAdapter;
 	readonly vaultEventBus: VaultEventBus;
 	readonly vaultService: VaultService;
@@ -31,6 +40,9 @@ export class ApplicationContainer {
 	readonly vocabularyService: VocabularyService;
 	readonly fsrsService: FsrsService;
 	readonly searchService: SearchService;
+	readonly calendarService: CalendarService;
+	readonly resourceService: ResourceService;
+	readonly backupService: BackupService;
 	readonly languageService: LanguageService;
 	readonly settingsService: SettingsService;
 
@@ -46,6 +58,9 @@ export class ApplicationContainer {
 		this.vocabularyRepository = new VocabularyRepository(database);
 		this.flashcardRepository = new FlashcardRepository(database);
 		this.searchRepository = new SearchRepository(database);
+		this.calendarRepository = new CalendarRepository(database);
+		this.resourceRepository = new ResourceRepository(database);
+		this.backupRepository = new BackupRepository(database);
 		this.vaultService = new VaultService(
 			this.obsidianVaultAdapter,
 			this.vaultDocumentRepository,
@@ -66,6 +81,9 @@ export class ApplicationContainer {
 		);
 		this.fsrsService = new FsrsService(this.flashcardRepository, this.languageRepository);
 		this.searchService = new SearchService(this.searchRepository);
+		this.calendarService = new CalendarService(this.calendarRepository, this.languageRepository);
+		this.resourceService = new ResourceService(this.resourceRepository, this.languageRepository);
+		this.backupService = new BackupService(this.backupRepository, this.vaultService);
 		this.languageService = new LanguageService(this.languageRepository, this.vaultService);
 		this.settingsService = new SettingsService(this.settingsRepository, this.languageRepository);
 	}

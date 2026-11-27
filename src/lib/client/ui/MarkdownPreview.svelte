@@ -111,7 +111,19 @@
 		const anchorEl = anchorNode.nodeType === Node.ELEMENT_NODE ? (anchorNode as Element) : anchorNode.parentElement;
 		const blockEl = anchorEl?.closest('p, li, td, th, blockquote, h1, h2, h3, h4, h5, h6') ?? proseContainer;
 		const blockText = blockEl.textContent ?? term;
-		const excerpt = extractSentenceContext(blockText, term);
+		let selectionOffset: number | undefined;
+		if (sel.rangeCount > 0) {
+			try {
+				const activeRange = sel.getRangeAt(0);
+				const prefixRange = document.createRange();
+				prefixRange.setStart(blockEl, 0);
+				prefixRange.setEnd(activeRange.startContainer, activeRange.startOffset);
+				selectionOffset = prefixRange.toString().length;
+			} catch {
+				selectionOffset = undefined;
+			}
+		}
+		const excerpt = extractSentenceContext(blockText, term, selectionOffset);
 		return { term, excerpt, documentId: doc.id };
 	}
 

@@ -45,14 +45,16 @@ describe('Drizzle Repositories & Persisted Settings Separation', () => {
 			})
 		).rejects.toThrow(LanguageAlreadyExistsError);
 
-		// Update global settings (including optional decorative Virgil headings)
+		// Update global settings (including optional decorative Virgil headings, Arabic font size & LAN toggle)
 		const savedGlobal = await container1.settingsService.updateGlobalSettings({
 			theme: 'cocoa-dark',
 			accent: 'sage',
 			globalFont: 'sans',
 			decorativeHandwriting: true,
 			fontSizePx: 17,
-			ruledPaper: true
+			arabicFontSizePx: 19,
+			ruledPaper: true,
+			lanReadOnly: false
 		});
 		expect(savedGlobal).toEqual({
 			theme: 'cocoa-dark',
@@ -60,7 +62,9 @@ describe('Drizzle Repositories & Persisted Settings Separation', () => {
 			globalFont: 'sans',
 			decorativeHandwriting: true,
 			fontSizePx: 17,
-			ruledPaper: true
+			arabicFontSizePx: 19,
+			ruledPaper: true,
+			lanReadOnly: false
 		});
 
 		// Reject handwritten Virgil override on Russian

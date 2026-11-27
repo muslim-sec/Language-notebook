@@ -5,11 +5,14 @@
 	import { createVaultDoc, subscribeVaultEvents } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
 	import type {
+		CalendarOverviewData,
 		Classification,
 		FlashcardDeckResponse,
 		GrammarKanbanBoardData,
+		LanguageResource,
 		LanguageTypographyOverride,
 		LanguageWithStats,
+		StickyNote,
 		VaultDocType,
 		VaultDocumentSummary,
 		VaultStatus,
@@ -22,6 +25,10 @@
 	import LanguageFormModal from './LanguageFormModal.svelte';
 	import MarkdownPreview, { type QuickAddSelection } from './MarkdownPreview.svelte';
 	import QuickAddVocabModal from './QuickAddVocabModal.svelte';
+	import ResourcesShelf from './ResourcesShelf.svelte';
+	import StickyNoteCard from './StickyNoteCard.svelte';
+	import StudyCalendarView from './StudyCalendarView.svelte';
+	import TasksBoard from './TasksBoard.svelte';
 	import VocabularyManager from './VocabularyManager.svelte';
 
 	let {
@@ -31,6 +38,9 @@
 		vocabularyItems,
 		classifications,
 		flashcardDeck,
+		calendar,
+		resources,
+		stickyNotes,
 		vaultStatus,
 		languageOverride,
 		isRemoteReadOnly = false,
@@ -42,6 +52,9 @@
 		vocabularyItems: VocabularyItem[];
 		classifications: Classification[];
 		flashcardDeck: FlashcardDeckResponse;
+		calendar: CalendarOverviewData;
+		resources: LanguageResource[];
+		stickyNotes: StickyNote[];
 		vaultStatus: VaultStatus;
 		languageOverride?: LanguageTypographyOverride | null;
 		isRemoteReadOnly?: boolean;
@@ -256,6 +269,15 @@
 				</article>
 			</div>
 
+			<div style="margin-top: 24px;">
+				<StickyNoteCard
+					languageSlug={language.slug}
+					notes={stickyNotes}
+					{isRemoteReadOnly}
+					onChanged={() => void invalidateAll()}
+				/>
+			</div>
+
 		{:else if section === 'grammar'}
 			<div class="content-title">
 				<div>
@@ -407,20 +429,50 @@
 				onReviewed={() => void invalidateAll()}
 			/>
 
-		{:else}
+		{:else if section === 'tasks'}
 			<div class="content-title">
 				<div>
-					<p class="eyebrow">{language.name} · SQLite schema ready</p>
-					<h2>{navSections.find((item) => item.id === section)?.label ?? 'Workspace'}</h2>
+					<p class="eyebrow">Daily Action List & Reminders</p>
+					<h2>{language.name} study tasks</h2>
 				</div>
 			</div>
-			<div class="empty-panel">
-				<p>
-					The SQLite tables for this section are migrated and ready. Calendar, Tasks, Resources & Backups (M5)
-					land next.
-				</p>
-				<a class="secondary-button" href={`/languages/${language.slug}/flashcards`}>Practice Flashcards →</a>
+
+			<TasksBoard
+				languageSlug={language.slug}
+				tasks={calendar.tasks}
+				{isRemoteReadOnly}
+				onChanged={() => void invalidateAll()}
+			/>
+
+		{:else if section === 'calendar'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">Routines & Study Sessions</p>
+					<h2>{language.name} study calendar</h2>
+				</div>
 			</div>
+
+			<StudyCalendarView
+				languageSlug={language.slug}
+				{calendar}
+				{isRemoteReadOnly}
+				onChanged={() => void invalidateAll()}
+			/>
+
+		{:else if section === 'resources'}
+			<div class="content-title">
+				<div>
+					<p class="eyebrow">Curated Shelf · YouTube, Tools & Culture</p>
+					<h2>{language.name} resources</h2>
+				</div>
+			</div>
+
+			<ResourcesShelf
+				{language}
+				{resources}
+				{isRemoteReadOnly}
+				onChanged={() => void invalidateAll()}
+			/>
 		{/if}
 	</section>
 </main>

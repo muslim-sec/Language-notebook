@@ -266,6 +266,28 @@ export class ObsidianVaultAdapter {
 		this.#watcher = watcher;
 	}
 
+	async writeAllowedAsset(relativePath: string, bytes: Uint8Array): Promise<string> {
+		const ext = extname(relativePath).toLowerCase();
+		if (!(ext in ALLOWED_ASSET_MIME_TYPES)) {
+			throw new VaultAssetForbiddenError(`Asset extension "${ext || '(none)'}" is not permitted.`);
+		}
+		if (relativePath.includes('..') || relativePath.startsWith('/')) {
+			throw new VaultAssetForbiddenError('Invalid asset path.');
+		}
+		const root = await this.pathGuard.getCanonicalRoot();
+		await mkdir(dirname(join(root, relativePath)), { recursive: true });
+		const resolved = await this.pathGuard.resolveForCreate(relativePath);
+		const tmpPath = join(dirname(resolved.absolutePath), `.ln-asset-${randomUUID()}`);
+		try {
+			await writeFile(tmpPath, bytes);
+			await rename(tmpPath, resolved.absolutePath);
+		} catch (error) {
+			await unlink(tmpPath).catch(() => undefined);
+			throw error;
+		}
+		return resolved.relativePath;
+	}
+
 	async stopWatching(): Promise<void> {
 		if (!this.#watcher) return;
 		const active = this.#watcher;

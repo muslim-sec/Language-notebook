@@ -25,6 +25,7 @@
 		root.dataset.handwriting = current.decorativeHandwriting ? 'virgil' : 'none';
 		root.dataset.ruledPaper = current.ruledPaper ? 'true' : 'false';
 		root.style.setProperty('--app-font-size', `${current.fontSizePx}px`);
+		root.style.setProperty('--arabic-font-size', `${current.arabicFontSizePx}px`);
 	});
 </script>
 
@@ -40,7 +41,7 @@
 	data-global-font={settingsState.current.globalFont}
 	data-handwriting={settingsState.current.decorativeHandwriting ? 'virgil' : 'none'}
 	data-ruled-paper={settingsState.current.ruledPaper ? 'true' : 'false'}
-	style={`--app-font-size: ${settingsState.current.fontSizePx}px;`}
+	style={`--app-font-size: ${settingsState.current.fontSizePx}px; --arabic-font-size: ${settingsState.current.arabicFontSizePx}px;`}
 >
 	{@render children()}
 	<CommandPalette />

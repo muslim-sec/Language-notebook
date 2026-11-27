@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { getContext, untrack } from 'svelte';
+	import { restoreBrainBackup } from '$lib/client/api/backup';
 	import { triggerVaultReindex, updateVaultRootPath } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
 	import type { AccentColor, GlobalFont, Theme, VaultStatus } from '$lib/shared/contracts';
@@ -17,6 +18,11 @@
 	let vaultBusy = $state(false);
 	let vaultNotice = $state<string | null>(null);
 	let vaultError = $state<string | null>(null);
+
+	let restoreJson = $state('');
+	let restoreBusy = $state(false);
+	let restoreNotice = $state<string | null>(null);
+	let restoreError = $state<string | null>(null);
 
 	$effect(() => {
 		vaultStatus = data.vaultStatus;
@@ -97,6 +103,31 @@ const word = "молоко";
 			vaultError = err instanceof Error ? err.message : 'Unable to re-index vault.';
 		} finally {
 			vaultBusy = false;
+		}
+	}
+
+	async function handleBackupFileUpload(event: Event): Promise<void> {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		restoreJson = await file.text();
+	}
+
+	async function handleRestoreBrain(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (!restoreJson.trim() || restoreBusy || data.isRemoteReadOnly) return;
+		restoreBusy = true;
+		restoreError = null;
+		restoreNotice = null;
+		try {
+			const res = await restoreBrainBackup(restoreJson);
+			restoreNotice = `Atomic restore complete (${res.restoredCounts.languages ?? 0} languages, ${res.restoredCounts.vocabularyItems ?? 0} vocab items).`;
+			restoreJson = '';
+			await invalidateAll();
+		} catch (err) {
+			restoreError = err instanceof Error ? err.message : 'Unable to restore backup.';
+		} finally {
+			restoreBusy = false;
 		}
 	}
 </script>
@@ -254,6 +285,23 @@ const word = "молоко";
 
 			<div class="control-row">
 				<div class="control-label">
+					<strong>Arabic Reading Font Size ({settingsState.current.arabicFontSizePx}px)</strong>
+					<small>Scales self-hosted IBM Plex Sans Arabic for crisp RTL diacritics and reading comfort (14px–26px).</small>
+				</div>
+				<input
+					aria-label="Arabic font size"
+					type="range"
+					min="14"
+					max="26"
+					step="1"
+					value={settingsState.current.arabicFontSizePx}
+					disabled={data.isRemoteReadOnly}
+					onchange={(event) => settingsState.update({ arabicFontSizePx: Number(event.currentTarget.value) })}
+				/>
+			</div>
+
+			<div class="control-row">
+				<div class="control-label">
 					<strong>Subtle Ruled Paper Lines</strong>
 					<small>Adds faint horizontal notebook lines to reading and preview surfaces.</small>
 				</div>
@@ -265,6 +313,70 @@ const word = "молоко";
 					onchange={(event) => settingsState.update({ ruledPaper: event.currentTarget.checked })}
 				/>
 			</div>
+		</section>
+
+		<section class="settings-card" aria-labelledby="lan-heading">
+			<h2 id="lan-heading">LAN & Remote Read-Only Preview</h2>
+			<p>
+				Allow phones or tablets on your local Wi-Fi or Tailscale network to browse and read your Markdown previews
+				while your Mac/PC is running. Editing and mutations are always restricted to <code>127.0.0.1</code> / <code>::1</code>.
+			</p>
+			<div class="control-row">
+				<div class="control-label">
+					<strong>Allow LAN Read-Only Preview</strong>
+					<small>When disabled, non-loopback GET requests are rejected with HTTP 403.</small>
+				</div>
+				<input
+					aria-label="Allow LAN read-only preview"
+					type="checkbox"
+					checked={settingsState.current.lanReadOnly}
+					disabled={data.isRemoteReadOnly}
+					onchange={(event) => settingsState.update({ lanReadOnly: event.currentTarget.checked })}
+				/>
+			</div>
+		</section>
+
+		<section class="settings-card" aria-labelledby="backup-heading">
+			<h2 id="backup-heading">Download My Brain (Backup & Atomic Restore)</h2>
+			<p>
+				Export all SQLite databases (languages, vocabulary, FSRS flashcards, review history, schedules, tasks,
+				resources, sticky notes) as a portable JSON snapshot or readable Markdown digest. Restoring creates an
+				automatic <code>.bak</code> safety copy before running an atomic SQLite transaction.
+			</p>
+
+			<div class="header-actions" style="margin-bottom: 18px;">
+				<a class="button" href="/api/backup/export?format=json" download>Download Full JSON Backup</a>
+				<a class="secondary-button" href="/api/backup/export?format=md" download>Download Markdown Digest</a>
+			</div>
+
+			{#if !data.isRemoteReadOnly}
+				<form class="form-stack" onsubmit={handleRestoreBrain}>
+					<label class="field">
+						<span>Restore from JSON Backup File</span>
+						<input type="file" accept=".json,application/json" onchange={handleBackupFileUpload} />
+					</label>
+					<label class="field">
+						<span>Or Paste Backup JSON</span>
+						<textarea
+							class="import-textarea"
+							rows="4"
+							placeholder={'{"version": 1, "exportedAt": "...", "tables": {...}}'}
+							bind:value={restoreJson}
+						></textarea>
+					</label>
+					<div class="modal-actions" style="justify-content: flex-start;">
+						<button type="submit" class="secondary-button" disabled={restoreBusy || !restoreJson.trim()}>
+							{restoreBusy ? 'Restoring...' : 'Validate & Restore Atomically'}
+						</button>
+					</div>
+				</form>
+			{/if}
+
+			{#if restoreError}
+				<div class="status-banner error" role="alert">{restoreError}</div>
+			{:else if restoreNotice}
+				<div class="status-banner" role="status">{restoreNotice}</div>
+			{/if}
 		</section>
 
 		<section class="settings-card ruled-surface" aria-labelledby="preview-heading">

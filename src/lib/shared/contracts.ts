@@ -30,7 +30,9 @@ export type GlobalAppearanceSettings = {
 	globalFont: GlobalFont;
 	decorativeHandwriting: boolean;
 	fontSizePx: number;
+	arabicFontSizePx: number;
 	ruledPaper: boolean;
+	lanReadOnly: boolean;
 };
 
 export type LanguageTypographyOverride = {
@@ -239,6 +241,97 @@ export type SearchResultItem = {
 	snippet: string;
 	href: string;
 	badge: string;
+};
+
+export type StudyScheduleRule = {
+	frequency: 'daily' | 'weekly';
+	daysOfWeek: number[];
+};
+
+export type StudySchedule = {
+	id: string;
+	languageId: string | null;
+	languageSlug: string | null;
+	title: string;
+	activityType: string;
+	rule: StudyScheduleRule;
+	startTimeHhmm: string;
+	durationMinutes: number;
+	reminderEnabled: boolean;
+	isActive: boolean;
+	createdAt: number;
+	updatedAt: number;
+};
+
+export type StudyEvent = {
+	id: string;
+	languageId: string | null;
+	languageSlug: string | null;
+	title: string;
+	startsAt: number;
+	durationMinutes: number;
+	notes: string | null;
+	createdAt: number;
+	updatedAt: number;
+};
+
+export type StudyTask = {
+	id: string;
+	languageId: string | null;
+	languageSlug: string | null;
+	linkedDocumentId: string | null;
+	scheduleId: string | null;
+	title: string;
+	estimatedMinutes: number | null;
+	dueAt: number | null;
+	remindAt: number | null;
+	snoozedUntil: number | null;
+	isCompleted: boolean;
+	completedAt: number | null;
+	tags: string[];
+	createdAt: number;
+	updatedAt: number;
+};
+
+export type CalendarOccurrence = {
+	id: string;
+	kind: 'event' | 'schedule' | 'task';
+	title: string;
+	dateIso: string;
+	timeLabel: string;
+	languageSlug: string | null;
+	completed?: boolean;
+};
+
+export type CalendarOverviewData = {
+	tasks: StudyTask[];
+	schedules: StudySchedule[];
+	events: StudyEvent[];
+	activeReminders: StudyTask[];
+};
+
+export type ResourceCategory = 'youtube' | 'tools' | 'culture';
+
+export type LanguageResource = {
+	id: string;
+	languageId: string;
+	category: ResourceCategory;
+	title: string;
+	url: string;
+	tags: string[];
+	notes: string | null;
+	createdAt: number;
+};
+
+export type StickyNote = {
+	id: string;
+	languageId: string | null;
+	title: string;
+	body: string;
+	colorToken: AccentColor;
+	sortOrder: number;
+	isPinned: boolean;
+	updatedAt: number;
 };
 
 export type VaultStatus = {

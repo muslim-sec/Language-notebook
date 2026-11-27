@@ -16,7 +16,9 @@ const GLOBAL_KEYS = {
 	globalFont: 'appearance.globalFont',
 	decorativeHandwriting: 'appearance.decorativeHandwriting',
 	fontSizePx: 'appearance.fontSizePx',
-	ruledPaper: 'appearance.ruledPaper'
+	arabicFontSizePx: 'appearance.arabicFontSizePx',
+	ruledPaper: 'appearance.ruledPaper',
+	lanReadOnly: 'network.lanReadOnly'
 } as const;
 
 export class LanguageNotFoundError extends Error {
@@ -49,7 +51,9 @@ export class SettingsService {
 		const fontResult = globalFontSchema.safeParse(stored.get(GLOBAL_KEYS.globalFont));
 		const rawHandwriting = stored.get(GLOBAL_KEYS.decorativeHandwriting);
 		const rawFontSize = Number(stored.get(GLOBAL_KEYS.fontSizePx));
+		const rawArabicFontSize = Number(stored.get(GLOBAL_KEYS.arabicFontSizePx));
 		const rawRuled = stored.get(GLOBAL_KEYS.ruledPaper);
+		const rawLanReadOnly = stored.get(GLOBAL_KEYS.lanReadOnly);
 
 		return {
 			theme: themeResult.success ? themeResult.data : DEFAULT_GLOBAL_SETTINGS.theme,
@@ -61,7 +65,12 @@ export class SettingsService {
 				Number.isInteger(rawFontSize) && rawFontSize >= 13 && rawFontSize <= 22
 					? rawFontSize
 					: DEFAULT_GLOBAL_SETTINGS.fontSizePx,
-			ruledPaper: rawRuled === undefined ? DEFAULT_GLOBAL_SETTINGS.ruledPaper : rawRuled === 'true'
+			arabicFontSizePx:
+				Number.isInteger(rawArabicFontSize) && rawArabicFontSize >= 14 && rawArabicFontSize <= 26
+					? rawArabicFontSize
+					: DEFAULT_GLOBAL_SETTINGS.arabicFontSizePx,
+			ruledPaper: rawRuled === undefined ? DEFAULT_GLOBAL_SETTINGS.ruledPaper : rawRuled === 'true',
+			lanReadOnly: rawLanReadOnly === undefined ? DEFAULT_GLOBAL_SETTINGS.lanReadOnly : rawLanReadOnly === 'true'
 		};
 	}
 
@@ -74,7 +83,11 @@ export class SettingsService {
 			entries.push([GLOBAL_KEYS.decorativeHandwriting, String(patch.decorativeHandwriting)]);
 		}
 		if (patch.fontSizePx !== undefined) entries.push([GLOBAL_KEYS.fontSizePx, String(patch.fontSizePx)]);
+		if (patch.arabicFontSizePx !== undefined) {
+			entries.push([GLOBAL_KEYS.arabicFontSizePx, String(patch.arabicFontSizePx)]);
+		}
 		if (patch.ruledPaper !== undefined) entries.push([GLOBAL_KEYS.ruledPaper, String(patch.ruledPaper)]);
+		if (patch.lanReadOnly !== undefined) entries.push([GLOBAL_KEYS.lanReadOnly, String(patch.lanReadOnly)]);
 
 		await this.settings.upsertGlobalValues(entries);
 		return this.getGlobalSettings();

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import type {
 	Classification,
 	VocabImportPreviewItem,
@@ -148,16 +147,12 @@ export class VocabularyService {
 		const language = await this.languages.findBySlug(languageSlug);
 		if (!language) throw new Error(`Language "${languageSlug}" was not found.`);
 
-		const root = await this.vaultAdapter.pathGuard.getCanonicalRoot().catch(() => {
+		await this.vaultAdapter.pathGuard.getCanonicalRoot().catch(() => {
 			throw new VaultNotAccessibleError('Connect an Obsidian vault folder in Settings before uploading audio clips.');
 		});
 
-		const audioDir = join(root, language.name, '_attachments', 'audio');
-		await mkdir(audioDir, { recursive: true });
 		const targetRel = `${language.name}/_attachments/audio/${randomUUID()}${ext}`;
-		const resolved = await this.vaultAdapter.pathGuard.resolveForCreate(targetRel);
-		await writeFile(resolved.absolutePath, bytes);
-		return resolved.relativePath;
+		return this.vaultAdapter.writeAllowedAsset(targetRel, bytes);
 	}
 
 	async exportForLanguage(languageSlug: string, format: 'csv' | 'md'): Promise<{ filename: string; contentType: string; body: string }> {

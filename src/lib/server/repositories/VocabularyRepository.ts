@@ -10,29 +10,7 @@ import {
 } from '$lib/server/db/schema';
 import type { AccentColor, Classification, VocabularyItem, VocabularyItemType } from '$lib/shared/contracts';
 import { accentColorSchema } from '$lib/shared/schemas';
-
-function safeJsonRecord(raw: string): Record<string, string> {
-	try {
-		const parsed = JSON.parse(raw);
-		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-		const out: Record<string, string> = {};
-		for (const [k, v] of Object.entries(parsed)) {
-			if (typeof v === 'string') out[k] = v;
-		}
-		return out;
-	} catch {
-		return {};
-	}
-}
-
-function safeJsonTags(raw: string): string[] {
-	try {
-		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed) ? parsed.map((item) => String(item)) : [];
-	} catch {
-		return [];
-	}
-}
+import { parseStringArray, parseStringRecord } from './jsonHelpers';
 
 function toClassification(row: ClassificationRow): Classification {
 	const color = accentColorSchema.safeParse(row.colorToken);
@@ -60,8 +38,8 @@ function toVocabularyItem(row: VocabularyItemRow): VocabularyItem {
 		audioPath: row.audioPath,
 		sourceDocumentId: row.sourceDocumentId,
 		sourceExcerpt: row.sourceExcerpt,
-		metadata: safeJsonRecord(row.metadataJson),
-		tags: safeJsonTags(row.tagsJson),
+		metadata: parseStringRecord(row.metadataJson),
+		tags: parseStringArray(row.tagsJson),
 		notes: row.notes,
 		isFavorite: row.isFavorite,
 		createdAt: row.createdAt,

@@ -14,11 +14,17 @@ describe('loopback address handling & LAN read-only guard', () => {
 		expect(isLoopback('100.88.10.5')).toBe(false);
 	});
 
-	it('blocks non-loopback mutating HTTP requests with 403 while allowing GET read-only preview', async () => {
+	it('blocks non-loopback mutating HTTP requests with 403 (even with spoofed X-Forwarded-For) while allowing GET read-only preview', async () => {
 		const remoteLocals = { isRemoteReadOnly: false };
 		const postEvent = {
 			getClientAddress: () => '192.168.1.42',
-			request: new Request('http://192.168.1.10:3000/api/vault/docs/doc-1', { method: 'PUT' }),
+			request: new Request('http://127.0.0.1:3000/api/vault/docs/doc-1', {
+				method: 'PUT',
+				headers: {
+					'x-forwarded-for': '127.0.0.1',
+					'x-real-ip': '127.0.0.1'
+				}
+			}),
 			locals: remoteLocals
 		};
 

@@ -13,15 +13,36 @@ export function isLoopback(address: string): boolean {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-	await getContainer();
+	const { settingsService } = await getContainer();
 	const remoteReadOnly = !isLoopback(event.getClientAddress());
 	event.locals.isRemoteReadOnly = remoteReadOnly;
 
-	if (remoteReadOnly && mutationMethods.has(event.request.method)) {
-		return new Response(JSON.stringify({ code: 'REMOTE_READ_ONLY', message: 'This server allows read-only access from remote devices.' }), {
-			status: 403,
-			headers: { 'content-type': 'application/json; charset=utf-8' }
-		});
+	if (remoteReadOnly) {
+		if (mutationMethods.has(event.request.method)) {
+			return new Response(
+				JSON.stringify({
+					code: 'REMOTE_READ_ONLY',
+					message: 'This server allows read-only access from remote devices.'
+				}),
+				{
+					status: 403,
+					headers: { 'content-type': 'application/json; charset=utf-8' }
+				}
+			);
+		}
+		const globalSettings = await settingsService.getGlobalSettings();
+		if (!globalSettings.lanReadOnly) {
+			return new Response(
+				JSON.stringify({
+					code: 'LAN_ACCESS_DISABLED',
+					message: 'LAN read-only preview is disabled in Settings.'
+				}),
+				{
+					status: 403,
+					headers: { 'content-type': 'application/json; charset=utf-8' }
+				}
+			);
+		}
 	}
 
 	return resolve(event);

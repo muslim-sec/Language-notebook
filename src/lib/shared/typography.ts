@@ -12,7 +12,9 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalAppearanceSettings = {
 	globalFont: 'monospace',
 	decorativeHandwriting: false,
 	fontSizePx: 15,
-	ruledPaper: false
+	arabicFontSizePx: 17,
+	ruledPaper: false,
+	lanReadOnly: true
 };
 
 export const FONT_STACKS: Record<LanguageFontFamily, string> = {

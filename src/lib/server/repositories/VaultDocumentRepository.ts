@@ -3,15 +3,7 @@ import type { DatabaseClient } from '$lib/server/db/client';
 import { vaultDocuments, type VaultDocumentRow } from '$lib/server/db/schema';
 import type { KanbanStatus, VaultDocType, VaultDocumentSummary } from '$lib/shared/contracts';
 import { kanbanStatusSchema, vaultDocTypeSchema } from '$lib/shared/schemas';
-
-function parseTags(raw: string): string[] {
-	try {
-		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed) ? parsed.map((item) => String(item)) : [];
-	} catch {
-		return [];
-	}
-}
+import { parseStringArray } from './jsonHelpers';
 
 function toSummary(row: VaultDocumentRow): VaultDocumentSummary {
 	const docType = vaultDocTypeSchema.safeParse(row.docType);
@@ -25,7 +17,7 @@ function toSummary(row: VaultDocumentRow): VaultDocumentSummary {
 		level: row.level,
 		kanbanStatus: status.success ? status.data : 'not_started',
 		kanbanOrder: row.kanbanOrder,
-		tags: parseTags(row.tagsJson),
+		tags: parseStringArray(row.tagsJson),
 		revisionDueAt: row.revisionDueAt,
 		lastRevisedAt: row.lastRevisedAt,
 		isLocked: row.isLocked,

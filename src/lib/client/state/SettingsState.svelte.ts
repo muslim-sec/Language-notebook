@@ -1,19 +1,13 @@
 import { patchGlobalSettings } from '$lib/client/api/settings';
 import type { GlobalAppearanceSettings } from '$lib/shared/contracts';
 import type { GlobalAppearancePatch } from '$lib/shared/schemas';
+import { DEFAULT_GLOBAL_SETTINGS } from '$lib/shared/typography';
 
 export const SETTINGS_CONTEXT_KEY = Symbol('language-notebook.settings');
 
 /** Encapsulates reactive global appearance settings with optimistic updates and persistence. */
 export class SettingsState {
-	#settings = $state<GlobalAppearanceSettings>({
-		theme: 'parchment',
-		accent: 'rose',
-		globalFont: 'monospace',
-		decorativeHandwriting: false,
-		fontSizePx: 15,
-		ruledPaper: false
-	});
+	#settings = $state<GlobalAppearanceSettings>({ ...DEFAULT_GLOBAL_SETTINGS });
 	#saving = $state(false);
 	#error = $state<string | null>(null);
 	#savedNotice = $state<string | null>(null);

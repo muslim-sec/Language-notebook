@@ -32,6 +32,10 @@ export class DatabaseClient {
 		this.#migrationsDir = migrationsDir;
 	}
 
+	get dbPath(): string {
+		return this.#path;
+	}
+
 	get connection(): DatabaseSync {
 		if (!this.#database) throw new Error('DatabaseClient has not been initialized.');
 		return this.#database;

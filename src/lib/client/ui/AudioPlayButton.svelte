@@ -31,20 +31,25 @@
 			return;
 		}
 
-		window.speechSynthesis.cancel();
-		const utterance = new SpeechSynthesisUtterance(text);
-		utterance.lang = speechLang;
-		utterance.rate = rate;
-		const voices = window.speechSynthesis.getVoices();
-		const prefix = speechLang.split('-')[0]?.toLowerCase() ?? '';
-		const match =
-			voices.find((v) => v.lang.toLowerCase() === speechLang.toLowerCase()) ??
-			voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
-		if (match) utterance.voice = match;
-		playing = true;
-		utterance.onend = () => (playing = false);
-		utterance.onerror = () => (playing = false);
-		window.speechSynthesis.speak(utterance);
+		try {
+			window.speechSynthesis.cancel();
+			const utterance = new SpeechSynthesisUtterance(text);
+			utterance.lang = speechLang;
+			utterance.rate = rate;
+			const voices = window.speechSynthesis.getVoices();
+			const prefix = speechLang.split('-')[0]?.toLowerCase() ?? '';
+			const match =
+				voices.find((v) => v.lang.toLowerCase() === speechLang.toLowerCase()) ??
+				voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+			if (match) utterance.voice = match;
+			playing = true;
+			utterance.onend = () => (playing = false);
+			utterance.onerror = () => (playing = false);
+			window.speechSynthesis.speak(utterance);
+		} catch {
+			playing = false;
+			unsupported = true;
+		}
 	}
 </script>
 
