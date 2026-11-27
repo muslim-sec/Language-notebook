@@ -4,6 +4,7 @@
 	import { restoreBrainBackup } from '$lib/client/api/backup';
 	import { triggerVaultReindex, updateVaultRootPath } from '$lib/client/api/vault';
 	import { SETTINGS_CONTEXT_KEY, type SettingsState } from '$lib/client/state/SettingsState.svelte';
+	import AppSidebar from '$lib/client/ui/AppSidebar.svelte';
 	import type { AccentColor, GlobalFont, Theme, VaultStatus } from '$lib/shared/contracts';
 	import { renderMarkdownPreview } from '$lib/shared/markdown';
 	import { resolveLanguageTypography } from '$lib/shared/typography';
@@ -132,14 +133,16 @@ const word = "молоко";
 	}
 </script>
 
-<main class="simple-page">
-	<a href="/">← Dashboard</a>
-	<p class="eyebrow">Workspace & Appearance</p>
-	<h1 class="handwriting-accent">Settings</h1>
-	<p>
-		Connect your local Obsidian vault folder and customize global themes, accents, and typography. Global settings stay
-		strictly separate from per-language typography overrides.
-	</p>
+<main class="shell">
+	<AppSidebar {vaultStatus} />
+
+	<section class="workspace">
+		<p class="eyebrow">Workspace & Appearance</p>
+		<h1 class="handwriting-accent">Settings</h1>
+		<p class="lede">
+			Connect your local Obsidian vault folder and customize global themes, accents, and typography. Global settings stay
+			strictly separate from per-language typography overrides.
+		</p>
 
 	{#if data.isRemoteReadOnly}
 		<div class="status-banner">Read-only remote device mode is active. Settings can only be edited from localhost.</div>
@@ -427,4 +430,5 @@ const word = "молоко";
 			</div>
 		</section>
 	</div>
+	</section>
 </main>

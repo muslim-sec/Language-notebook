@@ -2,10 +2,11 @@ import type { PageServerLoad } from './$types';
 import { getContainer } from '$lib/server/config/container';
 
 export const load: PageServerLoad = async () => {
-	const { languageService, calendarService } = await getContainer();
-	const [languages, calendar] = await Promise.all([
+	const { languageService, calendarService, vaultService } = await getContainer();
+	const [languages, calendar, vaultStatus] = await Promise.all([
 		languageService.listWithStats({ includeArchived: false }),
-		calendarService.getOverview()
+		calendarService.getOverview(),
+		vaultService.getStatus()
 	]);
-	return { languages, calendar };
+	return { languages, calendar, vaultStatus };
 };

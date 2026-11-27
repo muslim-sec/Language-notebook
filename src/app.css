@@ -716,6 +716,13 @@ td { font: 13px var(--font-sans); }
 .cal-pill.cal-event { background: var(--bg-focus); color: var(--accent-ink); }
 .cal-pill.cal-task { background: var(--bg-code); color: var(--text-primary); }
 
+/* Phase 8 — Languages Directory Toolbar & Quick Links */
+.languages-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; margin: 28px 0 6px; }
+.languages-search { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text-primary); font: 13px var(--font-sans); min-width: 220px; padding: 9px 12px; }
+.card-quick-nav { border-top: 1px solid var(--border-row); display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; }
+.card-quick-nav a { color: var(--accent-ink); font: 11px var(--font-mono); }
+.card-quick-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 @media (max-width: 820px) {
 	.fsrs-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.form-row-3, .sticky-grid { grid-template-columns: 1fr; }

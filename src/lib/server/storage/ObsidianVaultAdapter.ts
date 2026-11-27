@@ -89,6 +89,10 @@ export class ObsidianVaultAdapter {
 		this.conflictGuard = conflictGuard;
 	}
 
+	async ensureStarterVaultDir(rootPath: string): Promise<void> {
+		await mkdir(rootPath, { recursive: true });
+	}
+
 	async setVaultRoot(rootPath: string | null): Promise<string | null> {
 		await this.stopWatching();
 		this.#assetIndex.clear();

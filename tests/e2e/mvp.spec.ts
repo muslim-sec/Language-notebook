@@ -24,7 +24,8 @@ test.beforeAll(async () => {
 			HOST: '127.0.0.1',
 			PORT: String(PORT),
 			ORIGIN: BASE_URL,
-			LANGUAGE_NOTEBOOK_DB_PATH: dbPath
+			LANGUAGE_NOTEBOOK_DB_PATH: dbPath,
+			LANGUAGE_NOTEBOOK_DISABLE_DEFAULT_SEED: 'true'
 		},
 		stdio: ['ignore', 'pipe', 'pipe']
 	});

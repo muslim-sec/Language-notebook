@@ -16,6 +16,7 @@ import { LanguageService } from '$lib/server/services/LanguageService';
 import { ResourceService } from '$lib/server/services/ResourceService';
 import { SearchService } from '$lib/server/services/SearchService';
 import { SettingsService } from '$lib/server/services/SettingsService';
+import { StarterSeedService } from '$lib/server/services/StarterSeedService';
 import { VaultEventBus } from '$lib/server/services/VaultEventBus';
 import { VaultService } from '$lib/server/services/VaultService';
 import { VocabularyService } from '$lib/server/services/VocabularyService';
@@ -45,6 +46,7 @@ export class ApplicationContainer {
 	readonly backupService: BackupService;
 	readonly languageService: LanguageService;
 	readonly settingsService: SettingsService;
+	readonly starterSeedService: StarterSeedService;
 
 	#initialized = false;
 
@@ -86,12 +88,33 @@ export class ApplicationContainer {
 		this.backupService = new BackupService(this.backupRepository, this.vaultService);
 		this.languageService = new LanguageService(this.languageRepository, this.vaultService);
 		this.settingsService = new SettingsService(this.settingsRepository, this.languageRepository);
+		this.starterSeedService = new StarterSeedService(
+			this.settingsRepository,
+			this.obsidianVaultAdapter,
+			this.vaultService,
+			this.languageService,
+			this.grammarKanbanService,
+			this.vocabularyService,
+			this.calendarService,
+			this.resourceService
+		);
 	}
 
-	async initialize(options: { watchVault?: boolean } = { watchVault: true }): Promise<void> {
+	async initialize(
+		options: { watchVault?: boolean; seedDefaultEnglish?: boolean; defaultVaultPath?: string } = {
+			watchVault: true,
+			seedDefaultEnglish: false
+		}
+	): Promise<void> {
 		if (this.#initialized) return;
 		await this.database.initialize();
 		await this.vaultService.initializeFromSettings({ watch: options.watchVault ?? true });
+		if (options.seedDefaultEnglish) {
+			await this.starterSeedService.seedDefaultEnglishIfEmpty({
+				defaultVaultPath: options.defaultVaultPath,
+				watch: options.watchVault ?? true
+			});
+		}
 		this.#initialized = true;
 	}
 
@@ -106,6 +129,7 @@ let container: ApplicationContainer | undefined;
 
 export async function getContainer(): Promise<ApplicationContainer> {
 	container ??= new ApplicationContainer();
-	await container.initialize();
+	const shouldSeed = process.env.LANGUAGE_NOTEBOOK_DISABLE_DEFAULT_SEED !== 'true';
+	await container.initialize({ watchVault: true, seedDefaultEnglish: shouldSeed });
 	return container;
 }

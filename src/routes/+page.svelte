@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import AppSidebar from '$lib/client/ui/AppSidebar.svelte';
 	import LanguageFormModal from '$lib/client/ui/LanguageFormModal.svelte';
 	import type { Language } from '$lib/shared/contracts';
 	import type { PageData } from './$types';
@@ -26,24 +27,7 @@
 </script>
 
 <main class="shell">
-	<aside class="sidebar" aria-label="Primary navigation">
-		<a class="brand" href="/">Language<br />Notebook</a>
-		<nav>
-			<a class="active" href="/">Dashboard</a>
-			<a href="/calendar">Calendar</a>
-			<a href="/settings">Settings</a>
-		</nav>
-		<p class="sidebar-note">
-			Your notes stay yours.<br />
-			{#if data.vaultStatus.isAccessible}
-				Vault connected ({data.vaultStatus.documentCount} docs)
-			{:else if data.vaultStatus.isConfigured}
-				Vault path inaccessible
-			{:else}
-				Vault not connected yet
-			{/if}
-		</p>
-	</aside>
+	<AppSidebar vaultStatus={data.vaultStatus} />
 
 	<section class="workspace">
 		<header class="page-header">
@@ -88,9 +72,12 @@
 					<p class="eyebrow">Your collection</p>
 					<h2 id="languages-title">Languages</h2>
 				</div>
-				<a class="quiet-label" href={data.includeArchived ? '/' : '/?archived=true'}>
-					{data.includeArchived ? 'Hide archived' : 'Show archived'}
-				</a>
+				<div class="header-actions">
+					<a class="quiet-label" href="/languages">Manage all →</a>
+					<a class="quiet-label" href={data.includeArchived ? '/' : '/?archived=true'}>
+						{data.includeArchived ? 'Hide archived' : 'Show archived'}
+					</a>
+				</div>
 			</div>
 
 			{#if data.languages.length === 0}
