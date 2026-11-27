@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite dev --host 127.0.0.1",
     "build": "svelte-kit sync && vite build",
+    "start": "HOST=127.0.0.1 PORT=3000 ORIGIN=http://127.0.0.1:3000 node --no-warnings build/index.js",
     "preview": "node build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "typecheck": "svelte-kit sync && tsc --noEmit",

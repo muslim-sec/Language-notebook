@@ -168,7 +168,7 @@
 
 	async function handleLanguageDeleted(): Promise<void> {
 		showEditLanguage = false;
-		await goto('/');
+		await goto('/languages');
 	}
 </script>
 
@@ -177,7 +177,7 @@
 	data-script={typography.script}
 	style={`--lang-font-family: ${typography.fontStack}; --lang-line-height: ${typography.lineHeight};`}
 >
-	<a class="back-link" href="/">← All languages</a>
+	<a class="back-link" href="/languages">← All languages</a>
 	<header
 		class="language-header"
 		class:rose={headerAccent === 'rose'}
@@ -422,12 +422,14 @@
 				</div>
 			</div>
 
-			<FlashcardsRunner
-				{language}
-				initialDeck={flashcardDeck}
-				{isRemoteReadOnly}
-				onReviewed={() => void invalidateAll()}
-			/>
+			{#key language.slug}
+				<FlashcardsRunner
+					{language}
+					initialDeck={flashcardDeck}
+					{isRemoteReadOnly}
+					onReviewed={() => void invalidateAll()}
+				/>
+			{/key}
 
 		{:else if section === 'tasks'}
 			<div class="content-title">
